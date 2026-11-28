@@ -50,3 +50,9 @@ Achtung: Drehrichtung lesen; Moment nie mal Abstand; Moment nur in ΣM; Abkürzu
 - 21:00–21:30 Anki Baustoffkunde
 - So 29.11.: ÜA 7.6, 7.7, 7.4, 7.5, 7.8 + Wiederholung sin/cos + Lager lesen
 - Fehler aus Moment-Übungen: Lager vertauscht gelesen (Ax am Loslager), Minus beim Teilen verloren (−9:6 = −1,5!)
+
+## Stand Sa 28.11.2026, ca. 19:30
+- ✅ Einzellast, Einzelmoment, Kragarm mit Streckenlast (ÜA 7.3) allein gerechnet
+- ⚠️ ÜA 7.4 (Kragarm + Dreieck, 2 Bälle) noch nicht allein: Fehler = jeden Ball einzeln wie Wand gerechnet. MORGEN neu rechnen.
+- Lösung 7.4 zum Vergleich: B = 16,28 kN ↑, Az = 3,88 kN ↓, Ax = 0
+- Danach Pause (Joggen), dann evtl. Mathe
