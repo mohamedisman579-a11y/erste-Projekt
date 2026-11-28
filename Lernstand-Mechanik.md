@@ -37,3 +37,8 @@ Stand: Sa 28.11.2026
 5. ΣFx: Ax = 0
 6. Probe: 2 ↑ − 2 ↓ = 0 ✔ ; ΣM um B: 2 · 5 = 10 ✔
 Achtung: Drehrichtung lesen; Moment nie mal Abstand; Moment nur in ΣM; Abkürzung B = M : L nur bei reinem Moment.
+
+## Plan Rest Sa 28.11.2026
+1. Zwei Moment-Übungen (A: Loslager links/Festlager rechts, M=16 ↻, L=8; B: M=9 ↺, L=6, M nah bei B)
+2. WIEDERHOLEN: Einzellast (ÜA 7.1) + wann sin / wann cos – Rechenweg ist noch wackelig
+3. Danach Mathe
