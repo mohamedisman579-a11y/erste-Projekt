@@ -28,3 +28,12 @@ Stand: Sa 28.11.2026
 3. Streckenlast: HÜ 7.3 → ÜA 7.9 → Kragarm ÜA 7.3, HÜ 7.6, HÜ 7.7
 4. Mehrere schräge Lasten / Kräfte in der Höhe: HÜ 7.1, 7.2, 7.4, 7.8, ÜA 7.6, 7.7
 5. Profi: ÜA 7.4, HÜ 7.9, 7.10, ÜA 7.5, HÜ 7.5, ÜA 7.8
+
+## Rezept: Balken mit Einzelmoment (ÜA 7.2: M = 10 kNm ↻, L = 5 m)
+1. Bild malen: Festlager A → Ax, Az; Loslager B → B
+2. Wie dreht M? ↻ = Minus, ↺ = Plus
+3. ΣM um A: 0 = −10 + B · 5 → B = 2 kN ↑ (M OHNE Abstand!)
+4. ΣFz: Az + B = 0 → Az = 2 kN ↓
+5. ΣFx: Ax = 0
+6. Probe: 2 ↑ − 2 ↓ = 0 ✔ ; ΣM um B: 2 · 5 = 10 ✔
+Achtung: Drehrichtung lesen; Moment nie mal Abstand; Moment nur in ΣM; Abkürzung B = M : L nur bei reinem Moment.
