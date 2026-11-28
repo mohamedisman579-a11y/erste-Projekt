@@ -42,3 +42,11 @@ Achtung: Drehrichtung lesen; Moment nie mal Abstand; Moment nur in ΣM; Abkürzu
 1. Zwei Moment-Übungen (A: Loslager links/Festlager rechts, M=16 ↻, L=8; B: M=9 ↺, L=6, M nah bei B)
 2. WIEDERHOLEN: Einzellast (ÜA 7.1) + wann sin / wann cos – Rechenweg ist noch wackelig
 3. Danach Mathe
+
+## Update 17:50 – neuer Plan (Mathe darf nicht ausfallen)
+- 18:00–19:15 Mechanik: ÜA 7.3 + ÜA 7.9 (Streckenlast)
+- 19:15–19:45 Essen
+- 19:45–21:00 MATHE (Vorbereitung Montag)
+- 21:00–21:30 Anki Baustoffkunde
+- So 29.11.: ÜA 7.6, 7.7, 7.4, 7.5, 7.8 + Wiederholung sin/cos + Lager lesen
+- Fehler aus Moment-Übungen: Lager vertauscht gelesen (Ax am Loslager), Minus beim Teilen verloren (−9:6 = −1,5!)
