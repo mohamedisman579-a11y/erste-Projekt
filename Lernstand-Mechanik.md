@@ -1,0 +1,30 @@
+# Lernstand Technische Mechanik – Lagerreaktionen
+
+Stand: Sa 28.11.2026
+
+## Dauerhafte Regeln für die Erklärungen
+- Erklären wie für ein 5-jähriges Kind: kurz, prägnant, ein Gedanke pro Schritt.
+- Immer sagen, was sich zur vorherigen Aufgabe ändert.
+- Aufgaben nur aus den eigenen Dateien (ÜA / HÜ 07 Lagerreaktionen) oder gleichartige Übungsaufgaben.
+
+## Kann ich schon (Stufe 1: Einfeldträger mit Einzellast)
+- Rechenweg: Freikörperbild → zerlegen → ΣM → ΣFz → ΣFx → Probe
+- ÜA 7.1 (F = 60 kN) und Übung F = 40 kN / 45° richtig gerechnet
+
+## Noch wackelig – UNBEDINGT WIEDERHOLEN
+1. **Wann sin, wann cos?** (Bogen zwischen Pfeil und welcher Linie → diese Linie bekommt cos)
+   - Fehler gemacht bei: Übung F = 20 kN, 60° zur Waagrechten (sin/cos vertauscht)
+2. **Rechenweg insgesamt noch wackelig** → nochmal komplett erklären und üben
+3. Loslager / Festlager erkennen: Wo ist der "Nagel" (Festlager)? Nur dort gibt es eine waagrechte Kraft.
+4. Probe: Wenn beide Seiten nicht gleich sind → STOPP, Fehler suchen.
+5. Saubere Schreibweise: Gleichung hinschreiben, Einheit kN, Richtung beim Ergebnis.
+
+## Wiederholungstermine
+- So 29.11.2026, Sa 05.12.2026, Sa 19.12.2026
+
+## Lernpfad (leicht → schwer)
+1. Einzellast: ÜA 7.1 ✅
+2. Einzelmoment: ÜA 7.2 ← aktuell
+3. Streckenlast: HÜ 7.3 → ÜA 7.9 → Kragarm ÜA 7.3, HÜ 7.6, HÜ 7.7
+4. Mehrere schräge Lasten / Kräfte in der Höhe: HÜ 7.1, 7.2, 7.4, 7.8, ÜA 7.6, 7.7
+5. Profi: ÜA 7.4, HÜ 7.9, 7.10, ÜA 7.5, HÜ 7.5, ÜA 7.8
