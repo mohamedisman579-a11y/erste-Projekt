@@ -56,3 +56,15 @@ Achtung: Drehrichtung lesen; Moment nie mal Abstand; Moment nur in ΣM; Abkürzu
 - ⚠️ ÜA 7.4 (Kragarm + Dreieck, 2 Bälle) noch nicht allein: Fehler = jeden Ball einzeln wie Wand gerechnet. MORGEN neu rechnen.
 - Lösung 7.4 zum Vergleich: B = 16,28 kN ↑, Az = 3,88 kN ↓, Ax = 0
 - Danach Pause (Joggen), dann evtl. Mathe
+
+## Plan Mo 30.11.2026 (Darstellen 14:00–17:15, Fahrt 1 h)
+| Zeit | Was | Methode |
+|---|---|---|
+| 11:10–12:40 | Mechanik WIEDERHOLEN: Einzellast (sin/cos!), Moment, Kragarm – ohne Zettel | Selbstabfrage |
+| 13:00–14:00 | Fahrt: Anki Baustoffkunde (20 neue + fällige) | Anki |
+| 14:00–17:15 | Darstellen (Vorlesung) | – |
+| 18:15–18:45 | Essen | – |
+| 18:45–20:15 | MATHE: Vorbereitung Matheübung Di 08:00 | Aufgaben selbst lösen |
+| 20:30–21:30 | Mechanik ÜA 7.4 neu (2 Bälle, eine Rechnung) | Selbstabfrage |
+| 21:30–22:00 | freiwillig: Formelzettel aus dem Kopf aufschreiben | Abfragen |
+Netto ca. 4,5 h Pflicht (+0,5 h freiwillig). 6 h sind mit Darstellen + Fahrt nicht realistisch.
