@@ -73,3 +73,6 @@ Netto ca. 4,5 h Pflicht (+0,5 h freiwillig). 6 h sind mit Darstellen + Fahrt nic
 - Einzellast (F=10 kN, 30° zur Waagrechten): sin/cos WIEDER vertauscht → Merksatz neu: "Cos kuschelt" (Bogen an Linie → | = z, ═ = x → diese bekommt cos). Mini-Test b) danach richtig.
 - Moment (Loslager links / Festlager rechts, M=15 ↺): richtig gerechnet, Minus behalten ✔. Fehlten: Richtungen, Bx statt Ax, Probe.
 - Kragarm (q=2, L=6): ALLES richtig inkl. Probe ✔ (nur Einheiten/Richtungen fehlen).
+- Einzellast F=20 kN, 60° zur Senkrechten: sin/cos RICHTIG ✔ ("Lies das Wort hinter dem Winkel"). Fehler: Fx statt Fz in die Waage eingesetzt.
+- ÜA 7.4 (2 Bälle, Kragarm, Dreieck) ALLEIN richtig gerechnet ✔ (B = 16,28 ↑, Az = 3,88 ↓)
+- Probe-Regel neu: Beim Tauziehen OHNE Minus rechnen – die Richtung bestimmt das Team.
