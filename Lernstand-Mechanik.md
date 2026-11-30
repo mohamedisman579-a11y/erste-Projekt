@@ -78,3 +78,4 @@ Netto ca. 4,5 h Pflicht (+0,5 h freiwillig). 6 h sind mit Darstellen + Fahrt nic
 - Einzellast F=20 kN, 60° zur Senkrechten: sin/cos RICHTIG ✔ ("Lies das Wort hinter dem Winkel"). Fehler: Fx statt Fz in die Waage eingesetzt.
 - ÜA 7.4 (2 Bälle, Kragarm, Dreieck) ALLEIN richtig gerechnet ✔ (B = 16,28 ↑, Az = 3,88 ↓)
 - Probe-Regel neu: Beim Tauziehen OHNE Minus rechnen – die Richtung bestimmt das Team.
+- ÜA 7.5 (Rutsche) Übungsvariante 8 m / 6 m / q=5 ALLEIN richtig gerechnet ✔ (mit Fachnamen). Nur α gerundet → krumme Zahlen. Tipp: cos α = waagrecht/L, sin α = hoch/L.
