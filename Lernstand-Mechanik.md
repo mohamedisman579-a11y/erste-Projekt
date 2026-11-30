@@ -7,6 +7,7 @@ Stand: Sa 28.11.2026
 - Immer sagen, was sich zur vorherigen Aufgabe ändert.
 - Aufgaben nur aus den eigenen Dateien (ÜA / HÜ 07 Lagerreaktionen) oder gleichartige Übungsaufgaben.
 - Aufgaben aus den Dateien in der Reihenfolge der NUMMERN bearbeiten (nicht nach Schwierigkeit) – vom Nutzer so festgelegt am 30.11.2026.
+- Immer die FACHNAMEN dazu nennen (Freikörperbild, Resultierende, Gleichgewicht ΣFx/ΣFz/ΣM …) – Nutzerwunsch 30.11.2026.
 
 ## Kann ich schon (Stufe 1: Einfeldträger mit Einzellast)
 - Rechenweg: Freikörperbild → zerlegen → ΣM → ΣFz → ΣFx → Probe

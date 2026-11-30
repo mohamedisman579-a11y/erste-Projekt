@@ -44,3 +44,16 @@
 - Kraft (F, R, Az, B): kN
 - Moment (M, MA): kNm
 - Streckenlast (q): kN/m
+
+## 8. Fachnamen der Schritte
+| Schritt | Fachname | Formel |
+|---|---|---|
+| Lager weg, Kräfte hin | Freikörperbild (FKB) | – |
+| Länge schräger Balken | Satz des Pythagoras | L = √(a² + b²) |
+| Steigung | Neigungswinkel | tan α = Höhe / Breite |
+| Schnee → Ball | Resultierende | R = q · L |
+| Ball/Kraft aufteilen | Zerlegung in Komponenten | Rx, Rz |
+| links = rechts | horizontales Kräftegleichgewicht | ΣFx = 0 |
+| Drehen um A | Momentengleichgewicht um A | ΣM_A = 0 |
+| hoch = runter | vertikales Kräftegleichgewicht | ΣFz = 0 |
+| Tauziehen | Probe: Momentengleichgewicht um B | ΣM_B = 0 |
