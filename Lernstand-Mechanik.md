@@ -68,3 +68,8 @@ Achtung: Drehrichtung lesen; Moment nie mal Abstand; Moment nur in ΣM; Abkürzu
 | 20:30–21:30 | Mechanik ÜA 7.4 neu (2 Bälle, eine Rechnung) | Selbstabfrage |
 | 21:30–22:00 | freiwillig: Formelzettel aus dem Kopf aufschreiben | Abfragen |
 Netto ca. 4,5 h Pflicht (+0,5 h freiwillig). 6 h sind mit Darstellen + Fahrt nicht realistisch.
+
+## Wiederholung Mo 30.11.2026 vormittags
+- Einzellast (F=10 kN, 30° zur Waagrechten): sin/cos WIEDER vertauscht → Merksatz neu: "Cos kuschelt" (Bogen an Linie → | = z, ═ = x → diese bekommt cos). Mini-Test b) danach richtig.
+- Moment (Loslager links / Festlager rechts, M=15 ↺): richtig gerechnet, Minus behalten ✔. Fehlten: Richtungen, Bx statt Ax, Probe.
+- Kragarm (q=2, L=6): ALLES richtig inkl. Probe ✔ (nur Einheiten/Richtungen fehlen).
