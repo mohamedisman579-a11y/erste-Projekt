@@ -11,6 +11,8 @@
 6. **(01.12.2026) Nachweis vor jedem Schritt:** Dateiname, Folie/Seite, Aufgabe mit kurzem wörtlichem Zitat.
 7. **(01.12.2026) Stopp-Regel:** Immer genau EINE Aufgabe, dann warten. Bei Hängern nur einen kleinen Hinweis geben.
 
+8. **(01.12.2026) Fokus auf die vorgerechneten Unterrichtsaufgaben (Arbeitsblätter, 30 S.).** Der Nutzer will mit diesen Aufgaben lernen, in der Reihenfolge der Arbeitsblätter. Jedes Blatt hat eine vorgerechnete Aufgabe als Muster, die nächste wird mit abgedeckter Lösung selbst gerechnet. Skript-Theorie gibt es nur kurz, soweit die Aufgabe sie braucht, immer mit Seitenangabe. Risiko, das dem Nutzer genannt wurde: Mehrere Klausurthemen kommen in den Arbeitsblättern nicht vor.
+
 ## Arbeitsweise im Tutoring
 
 - Je Aufgabe: kurzes Muster aus den Unterlagen, dann eine Übung. Warten auf den Rechenweg des Nutzers. Bei Hängern nur einen kleinen Tipp geben.
