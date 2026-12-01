@@ -109,7 +109,7 @@
 - [ ] Muster T1 S. 137–144: Polstellen mit und ohne Vorzeichenwechsel, Definitionslücke
 - [ ] Übung T1 S. 145–148 und AB S. 6: Randverhalten (Polynomdivision im Grenzwert)
 - [ ] Übung T1 S. 158: Kurvendiskussion gebrochen-rational (Definitionsbereich, Nullstellen, Lücke)
-- [ ] **Wochentest B (25 Min.):** 4 Aufgaben aus T1 S. 151–155 und Varianten von T1 S. 150 und S. 42 (andere Zahlen)
+- [ ] **Wochentest B (25 Min.):** 4 Aufgaben als Varianten mit anderen Zahlen von T1 S. 150, S. 42 und S. 157 sowie AB S. 1–9
 
 **F: Matrizen-Grundlagen**
 - [ ] Mat p. 4–16: Begriffe, Sonderformen, Transponierte
@@ -205,7 +205,7 @@
 - [ ] Übung LGS p. 29: Heimarbeit 4×4 (Kontrolle: x = 2, 4, 8, ≈ −1)
 
 ### Tag 14, Mo 14.12.: Klausursimulation
-- [ ] **Beckötter-Teil (40 Min., 34 P):** Claude stellt sie aus den Skriptaufgaben zusammen (T1 S. 150–159, T2 F. 28/46/47, AB S. 14–29) und ändert dabei die Zahlen
+- [ ] **Beckötter-Teil (40 Min., 34 P):** Claude stellt sie aus den Skriptaufgaben zusammen (T1 S. 150, 156–159, T2 F. 28/46/47, AB S. 14–29) und ändert dabei die Zahlen
 - [ ] **Filz-Teil:** Claude stellt ihn aus Det p. 44–48, Mat p. 87–88 und LGS p. 21–29 zusammen, ebenfalls mit anderen Zahlen
 - [ ] Fehleranalyse, dann Fehlerliste für Woche 3
 - [ ] Original-PK komplett als Zeittraining (Aufgaben bekannt, es geht nur ums Tempo)
