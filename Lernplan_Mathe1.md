@@ -92,5 +92,4 @@ Quellen:
 
 - **AB S. 5:** ln(0,493) = −0,707 (auf dem Blatt steht −0,766). Das Endergebnis t = −0,353 stimmt trotzdem.
 - **Probeklausur:** Sie trägt das Datum „31. Juli 2026“. Das ist nicht dein Klausurtermin.
-- **Filz, Det. p. 5 (Anmerkung):** 3·(−1) − 2·5 = −13, nicht −7.
-- **Filz, Det. p. 41–42:** Die drei Punkte liegen auf einer Geraden, die Fläche ist also 0.
+- **Filz, Det. p. 41–42:** Die Handrechnung setzt P3 mit +23 statt −23 ein. Richtig: Die drei Punkte liegen auf einer Geraden, die Fläche ist 0.
