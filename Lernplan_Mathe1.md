@@ -8,8 +8,9 @@
 - **Pensum:** ca. 4 h pro Tag, davon ca. 2,5 h Beckötter (B) und ca. 1,5 h Filz (F). Nach jeweils 50 Min. kommen 10 Min. Pause.
 - **Reihenfolge pro Punkt:** Muster ansehen (max. 5 Min.), dann die Übung selbst rechnen. Danach Ergebnis an Claude schicken und den Punkt abhaken.
 - **Wenn du hängst:** Nur einen Tipp holen, keine Komplettlösung.
+- **Lösung abdecken:** Viele Übungen sind in den Unterlagen schon vorgerechnet. Nimm nur die Aufgabenstellung, rechne selbst und vergleiche erst danach.
 - **Am Tagesende:** 10 Min. Fehler und Formeln aufs DIN-A4-Formelblatt übertragen.
-- **Probeklausur (PK):** nur an den markierten Stellen. Die Tests an Tag 6, 11 und 14 bestehen aus **neuen** Aufgaben.
+- **Probeklausur (PK):** nur an den markierten Stellen. Die Tests an Tag 6, 11 und 14 nehmen Aufgaben aus den Unterlagen, die vorher noch nicht dran waren, oder Varianten mit anderen Zahlen.
 
 **Abkürzungen:**
 - **AB** = Beckötter Arbeitsblätter (30 S.)
@@ -24,19 +25,22 @@
 
 ### Tag 1, Di 01.12. (20:00–24:00)
 **B, Block 1 (20:00–20:50): e/ln und Substitution**
+- [ ] 5 Min. lesen: T1 S. 103–105 (Logarithmus, ln als Umkehrung von e^x)
 - [ ] Muster AB S. 4–5 (30·(1−e^(t/0,5)) = 15,2) und AB S. 7 (Substitution)
 - [ ] Übung T1 S. 150: e^(2x) − 2e^x = −0,6
 - [ ] Übung T1 S. 150: ld(x² − 4x + 7) = 2
 - [ ] Übung T1 S. 150: (2x² − 8)(e^(3x) − 6) = 0
-- [ ] PK 1.1 kalt (ohne Spicken)
+- [ ] PK 1.1 (identisch mit dem Muster AB S. 7): aus dem Kopf nachrechnen, ohne Vorlage
 
 **B, Block 2 (21:00–21:50): trigonometrische Gleichungen**
+- [ ] 5 Min. lesen: T1 S. 90–92 (arcsin, Bogenmaß)
 - [ ] Muster AB S. 1–3
 - [ ] Übung T1 S. 84–86: sin x·cos x − cos x = 0
 - [ ] Übung T1 S. 93–95: sin(2x+5) = 0,4
 - [ ] PK 1.2
 
 **B, Block 3 (22:00–22:50): Parabel aus Bedingungen**
+- [ ] 5 Min. lesen: T1 S. 26–30 (Parabel f(x) = ax² + bx + c)
 - [ ] Muster AB S. 8–9 (Mülldeponie)
 - [ ] Übung T1 S. 35–37: Scheitel S(2∣−1) und P(4∣1)
 - [ ] Übung T1 S. 106–107: Flugbahn
@@ -59,8 +63,8 @@
 
 **F: Rechenregeln und Laplace**
 - [ ] Det p. 7–10: Rechenregeln (Tausch, Faktor, proportionale Reihen)
-- [ ] Muster Det p. 11–15: Laplace, Beispiel D = 52
-- [ ] Übung Det p. 18: Laplace nach Zeile 2
+- [ ] Muster Det p. 11–17: Adjunkte, Laplace-Entwicklung
+- [ ] Übung Det p. 18: Laplace (Kontrolle D = 52)
 
 ### Tag 3, Do 03.12.
 **B: gebrochen-rationale Funktionen, Betrag, Graphen**
@@ -75,9 +79,9 @@
 
 ### Tag 4, Fr 04.12.
 **B: Trigonometrie, Arcus, Exponential und Logarithmus**
-- [ ] T1 S. 71–83: sin, cos, tan, Bogenmaß. Übung S. 75: 45° ins Bogenmaß umrechnen
+- [ ] T1 S. 71–89: sin, cos, tan, Bogenmaß, Periode. Übung S. 75: 45° ins Bogenmaß umrechnen
 - [ ] T1 S. 90–92: Arcus-Funktionen. Übung: sin x = 0,98
-- [ ] T1 S. 96–105: Exponential- und Logarithmusregeln. Übung: alle Werte von S. 104–105 selbst bestimmen
+- [ ] T1 S. 96–105: Exponentialfunktion, Euler'sche Zahl e (S. 98–102), Logarithmusregeln. Übung: alle Werte von S. 104–105 selbst bestimmen
 - [ ] Wiederholung kalt: je 1 Aufgabe aus Block 1 und Block 2 von Tag 1
 
 **F: Cramersche Regel**
@@ -99,11 +103,13 @@
 
 ### Tag 6, So 06.12.
 **B: Grenzwerte und Stetigkeit**
+- [ ] Muster T1 S. 124–130: Grenzwert und Stetigkeit (Begriffe, links- und rechtsseitiger Grenzwert)
 - [ ] Muster T1 S. 131–134: stetig oder nicht? Stückweise Funktion, 1/x³
-- [ ] Muster T1 S. 137–140: Polstellen mit und ohne Vorzeichenwechsel
-- [ ] Übung T1 S. 145–147 und AB S. 6: Randverhalten (Polynomdivision im Grenzwert)
+- [ ] T1 S. 136: Arten von Unstetigkeitsstellen
+- [ ] Muster T1 S. 137–144: Polstellen mit und ohne Vorzeichenwechsel, Definitionslücke
+- [ ] Übung T1 S. 145–148 und AB S. 6: Randverhalten (Polynomdivision im Grenzwert)
 - [ ] Übung T1 S. 158: Kurvendiskussion gebrochen-rational (Definitionsbereich, Nullstellen, Lücke)
-- [ ] **Wochentest B:** 4 neue Aufgaben im PK-Stil, 25 Min.
+- [ ] **Wochentest B (25 Min.):** 4 Aufgaben aus T1 S. 151–155 und Varianten von T1 S. 150 und S. 42 (andere Zahlen)
 
 **F: Matrizen-Grundlagen**
 - [ ] Mat p. 4–16: Begriffe, Sonderformen, Transponierte
@@ -112,14 +118,15 @@
 ### Tag 7, Mo 07.12.
 **B: Einstieg Differentialrechnung**
 - [ ] Muster T2 F. 6–12: Differenzenquotient, Ableitung von x² über den Grenzwert
-- [ ] Übung T2 F. 14: 1/(x−2) über den Grenzwert ableiten
+- [ ] Übung T2 F. 13–14: Beispiel 2 und 1/(x−2) über den Grenzwert ableiten
+- [ ] T2 F. 15: Ableitung von e^x über den Grenzwert („Das muss man können“)
 - [ ] T2 F. 16–17: Wo ist eine Funktion nicht differenzierbar?
-- [ ] Muster T2 F. 19 und F. 27: Grundableitungen
-- [ ] Übung T2 F. 28: alle 7 Ableitungen
+- [ ] Muster T2 F. 19 und F. 27: Grundableitungen, Summen- und Faktorregel
+- [ ] Übung T2 F. 28: die ersten 4 Aufgaben (die übrigen 3 an Tag 8)
 
 **F: Matrixprodukt**
 - [ ] Muster Mat p. 22–25: Matrixprodukt
-- [ ] Übung Mat p. 27: A·B
+- [ ] Übung Mat p. 26–27: A·B
 - [ ] Übung Mat p. 29–33: D = −2·(A+B)·C
 
 ---
@@ -130,6 +137,7 @@
 **B: Produkt-, Quotienten- und Kettenregel**
 - [ ] Muster T2 F. 20–22 und AB S. 10 (ln(x)/e^x)
 - [ ] Muster AB S. 12–13: Produktregel mit 3 Faktoren
+- [ ] Übung T2 F. 28: die restlichen 3 Aufgaben (sin x/x², x⁵·sin x, 1/xⁿ)
 - [ ] Übung T2 F. 46: Aufgaben 1–8
 - [ ] **PK 2.1**
 - [ ] Wiederholung: PK 1.3 Golf, jetzt mit Ableitung
@@ -142,7 +150,7 @@
 ### Tag 9, Mi 09.12.
 **B: Ableitungen vertiefen und L'Hospital**
 - [ ] Muster AB S. 11: x^x ableiten
-- [ ] Übung T2 F. 47: sin(x⁵), e^(−x²), ∛x, x^x
+- [ ] Übung T2 F. 47: sin(x⁵), e^(−x²), ∛x, x^x, arcsin x
 - [ ] Übung T2 F. 39–44: x^n·e^x, 2·ln(x³−2x), ∛(x⁴), e^t·cos t, x²·sin x + 1/x
 - [ ] Muster T2 F. 29–32: L'Hospital (e^x/x², (x²+x)/e^x)
 
@@ -178,10 +186,11 @@
 - [ ] Übung AB S. 20–23: Bierdose (Lösung r ≈ 3,745)
 
 **F: LGS lösen**
+- [ ] Muster LGS p. 4–8: Form, Matrixschreibweise, homogen und inhomogen, erweiterte Koeffizientenmatrix
 - [ ] Muster LGS p. 9–10: Cramer bei LGS (3-1)
 - [ ] Muster LGS p. 11–17: Gauß (3-2)
 - [ ] Übung LGS p. 18–20: dasselbe System im Gauß-Schema
-- [ ] Übung Ein F. 11–12: Kranhaken
+- [ ] Übung Ein p. 11–13: Kranhaken
 
 ### Tag 13, So 13.12.
 **B: Extremwertaufgaben II**
@@ -196,10 +205,10 @@
 - [ ] Übung LGS p. 29: Heimarbeit 4×4 (Kontrolle: x = 2, 4, 8, ≈ −1)
 
 ### Tag 14, Mo 14.12.: Klausursimulation
-- [ ] **Beckötter-Teil:** neue, unbekannte Klausur (40 Min., 34 P), Claude stellt sie aus Skriptaufgaben zusammen
-- [ ] **Filz-Teil:** neue Klausur zu Determinanten, Matrizen und LGS (Claude stellt sie zusammen)
+- [ ] **Beckötter-Teil (40 Min., 34 P):** Claude stellt sie aus den Skriptaufgaben zusammen (T1 S. 150–159, T2 F. 28/46/47, AB S. 14–29) und ändert dabei die Zahlen
+- [ ] **Filz-Teil:** Claude stellt ihn aus Det p. 44–48, Mat p. 87–88 und LGS p. 21–29 zusammen, ebenfalls mit anderen Zahlen
 - [ ] Fehleranalyse, dann Fehlerliste für Woche 3
-- [ ] Original-PK komplett als Zeittraining
+- [ ] Original-PK komplett als Zeittraining (Aufgaben bekannt, es geht nur ums Tempo)
 
 ---
 
@@ -211,4 +220,4 @@
 ## Auffälligkeiten in den Unterlagen
 - **AB S. 5:** ln(0,493) = −0,707 (auf dem Blatt steht −0,766). Das Ergebnis t = −0,353 stimmt trotzdem.
 - **Probeklausur:** Das Datum „31. Juli 2026“ ist nicht dein Klausurtermin.
-- **Det p. 41–42:** Die Handrechnung setzt P3 mit +23 statt −23 ein. Richtig: Die Punkte liegen auf einer Geraden, die Fläche ist 0.
+- **Det p. 41–42:** Die Handrechnung setzt P2 mit +2 statt −2 und P3 mit +23 statt −23 ein. Richtig: Die Punkte liegen auf einer Geraden, die Fläche ist 0.
