@@ -11,7 +11,7 @@
 6. **(01.12.2026) Nachweis vor jedem Schritt:** Dateiname, Folie/Seite, Aufgabe mit kurzem wörtlichem Zitat.
 7. **(01.12.2026) Stopp-Regel:** Immer genau EINE Aufgabe, dann warten. Bei Hängern nur einen kleinen Hinweis geben.
 
-8. **(01.12.2026) Fokus auf die vorgerechneten Unterrichtsaufgaben (Arbeitsblätter, 30 S.).** Der Nutzer will mit diesen Aufgaben lernen, in der Reihenfolge der Arbeitsblätter. Jedes Blatt hat eine vorgerechnete Aufgabe als Muster, die nächste wird mit abgedeckter Lösung selbst gerechnet. Skript-Theorie gibt es nur kurz, soweit die Aufgabe sie braucht, immer mit Seitenangabe. Risiko, das dem Nutzer genannt wurde: Mehrere Klausurthemen kommen in den Arbeitsblättern nicht vor.
+8. **(01.12.2026, ersetzt die frühere Regel „nur Arbeitsblätter“) Lernen nach Themenliste.** Der Nutzer arbeitet Teil 1 Thema für Thema nach `Themenliste_Teil1_Beckoetter.md` ab (36 Lerneinheiten, nur aus dem Skript Teil 1). Pro Einheit: YouTube-Video (der Nutzer sucht selbst), Skriptseiten, vorgerechnete Aufgabe mit abgedeckter Lösung. Grund für die Änderung: Zwei Prüfagenten haben bestätigt, dass die Arbeitsblätter allein für Teil 1 nicht reichen.
 
 ## Arbeitsweise im Tutoring
 
