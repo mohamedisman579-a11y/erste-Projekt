@@ -66,7 +66,7 @@
 | 13 | So 13.12. | T2 F. 100–110 und AB S. 23–29 | LGS p. 21–29 |
 | 14 | Mo 14.12. | Gesamte PK am Stück (40 Min.), dann alle Fehleraufgaben kalt nachrechnen | Mat p. 87–88 und LGS p. 27–29 kalt nachrechnen |
 
-**Offene Lücke: Vektorrechnung (Filz Kap. 04).** Sie ist Klausurstoff, aber es wurden keine Folien dazu hochgeladen. Ohne Unterlagen kann ich sie nicht quellentreu planen. Reserviert sind dafür die Filz-Zeiten an Tag 13 und 14, dann zieht der jetzige Inhalt dort nach vorne. **Entscheidung beim Nutzer:** Folien hochladen oder abwarten, bis sie in der Vorlesung kommen.
+**Offene Lücke: Vektorrechnung (Filz Kap. 04).** Sie ist Klausurstoff, aber es wurden keine Folien dazu hochgeladen. Ohne Unterlagen kann ich sie nicht quellentreu planen. Sobald die Folien da sind, ersetzt Vektorrechnung den Filz-Slot an Tag 14 (Nachrechnen). Reicht das nicht, kommt der Rest in Woche 3. **Entscheidung beim Nutzer:** Folien hochladen oder abwarten, bis sie in der Vorlesung kommen.
 
 **Woche 3 (15.–21.12.), Puffer:** Rückstände aufholen, Original-Aufgaben aus der eigenen Fehlerliste kalt nachrechnen. Kein neuer Stoff.
 
@@ -79,11 +79,13 @@
 | 21:40–22:30 | Block 2 | T1 S. 22–32: konstante, lineare und quadratische Funktion |
 | 22:30–22:40 | Pause | |
 | 22:40–23:30 | Block 3 | T1 S. 33–37: Parabel aus Scheitel und Punkt, danach AB S. 8–9 Mülldeponie |
+| 23:30–23:40 | Pause | |
+| 23:40–00:00 | Abschluss | Wiederholung der Fehler, erste Einträge aufs DIN-A4-Formelblatt (auch Puffer, falls Block 1 länger dauert) |
 
 **Abhak-Liste für heute:**
 - [ ] T1 S. 1–8 überfliegen (Organisation, Klausur K2), 5 Min.
 - [ ] T1 S. 9–15 Grundlagen: Definition einer Funktion, D_f, W_f, Schreibweise f: X → Y, Darstellungen
-- [ ] **Muster** T1 S. 16–17 oben: Portobeispiel, D_f = [0; 20]. Abdecken: S. 17 unten, S. 18, S. 19
+- [ ] **Muster** T1 S. 16–17 oben: Portobeispiel, D_f = [0; 20] (Gewicht ist nie negativ; „(“ bzw. „<“ heißt: Grenze gehört nicht dazu, S. 17). Abdecken: S. 17 unten, S. 18, S. 19
 - [ ] **Übung** T1 S. 16: W_f und die abschnittsweise Vorschrift f(x) aufstellen. Danach mit S. 17 unten, S. 18 und S. 19 vergleichen
 - [ ] T1 S. 20–21: Zahlenbereiche lesen (keine Aufgabe)
 - [ ] T1 S. 22–25: Funktionstypen, konstante und lineare Funktion (Beispiele f(x) = −1,5 und f(x) = 0,3x − 1,1, Formel a = Δy/Δx, b = y₁ − a·x₁)
@@ -91,8 +93,6 @@
 - [ ] T1 S. 33–34: leere Rechenseiten zu S. 31–32
 - [ ] **Übung** T1 S. 35: Parabel aus S = (2; −1) und P₁ = (4; 1). Abdecken: S. 36–37
 - [ ] **Übung** AB S. 8: Mülldeponie. Abdecken: AB S. 9. Hinweis: tan α = Gegenkathete/Ankathete steht auf AB S. 9, Trigonometrie kommt sonst erst ab T1 S. 71
-| 23:30–23:40 | Pause | |
-| 23:40–00:00 | Abschluss | Wiederholung der Fehler, erste Einträge aufs DIN-A4-Formelblatt |
 
 ## Auffälligkeiten in den Unterlagen
 - **T1 S. 12 und S. 13:** Auf S. 12 heißt Y „Wertebereich“, auf S. 13 ist f(X) der „Bildbereich“. Mit W_f im Portobeispiel sind die tatsächlich angenommenen Werte gemeint, also der Bildbereich.
