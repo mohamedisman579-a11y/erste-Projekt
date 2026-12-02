@@ -15,6 +15,8 @@
 
 9. **(02.12.2026) Die Unterrichtsaufgaben gehören fest dazu.** Die Arbeitsblätter (`Mathe_1_Script_Leerblaetter_Beispiele___bungen_2026.pdf`) sind in der Themenliste bei ihrem Thema eingetragen und werden dort immer gerechnet: AB S. 8–9 bei Nr. 6, S. 1–3 bei Nr. 17, S. 4–5 und S. 7 bei Nr. 22, S. 6 bei Nr. 31. Der Nutzer rechnet selbst. Nichts vergessen, nur PowerPoints und hochgeladene Aufgaben verwenden.
 
+10. **(02.12.2026) Ausnahme zu Regel 5:** Wenn der Nutzer ausdrücklich eine „neue Aufgabe wie die aus den Unterlagen, nur mit anderen Zahlen“ verlangt, darf ich eine Übungsaufgabe desselben Typs stellen. Sie wird immer deutlich als **Zusatzübung, nicht aus den Unterlagen** markiert und vorher nachgerechnet. Ungefragt gibt es weiterhin keine erfundenen Aufgaben.
+
 ## Arbeitsweise im Tutoring
 
 - Je Aufgabe: kurzes Muster aus den Unterlagen, dann eine Übung. Warten auf den Rechenweg des Nutzers. Bei Hängern nur einen kleinen Tipp geben.
