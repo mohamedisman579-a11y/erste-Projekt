@@ -12,6 +12,19 @@
 
 **Seiten ohne Inhalt (nur Raster):** 33, 34, 48–50, 52–53, 62–63, 74, 83, 87 (nur „Frequenz“), 141–144, 151–155. S. 1–8 sind Organisatorisches.
 
+## Unterrichtsaufgaben (Arbeitsblätter) zu Teil 1: wo sie drankommen
+
+Datei: `Mathe_1_Script_Leerblaetter_Beispiele___bungen_2026.pdf`. Die Seiten 1–9 gehören zu Teil 1, ab S. 10 beginnt Teil 2. Jede Aufgabe rechnest du **selbst**, mit abgedeckter Lösung.
+
+| Bei Lerneinheit | Arbeitsblatt | Aufgabe (wörtlich bzw. Gleichung) | Passt zu Probeklausur |
+|---|---|---|---|
+| Nr. 6 (Parabel aufstellen) | **AB S. 8–9** | „Aufgabe: Mülldeponie“, f(x) = a·x² + b·x + c aus P1, P2, P3 | PK 1.3 (Golf) |
+| Nr. 17 (trig. Gleichung) | **AB S. 1–2** | „Übung: Trigonometrische Gleichungen Lösen“: 8·sin²x − 16·sin x = 24 | PK 1.2 |
+| Nr. 17 (trig. Gleichung) | **AB S. 3** | „Übung 2“: 2·sin²x + 2·cos²x + 2·sin x = 0 | PK 1.2 |
+| Nr. 22 (Logarithmus) | **AB S. 4–5** | „Übung: Umkehrfunktionen / Gleichungen“: 30·(1 − e^(t/0,5)) = 15,2 | – |
+| Nr. 22 (Logarithmus) | **AB S. 7** | „Übung: Lösen von Gleichungen, benutzen sie Substitution“: 3·e^(4x) − 33·e^(2x) + 54 = 0 | **PK 1.1 (wortgleich)** |
+| Nr. 31 (Ränder, Grenzwert) | **AB S. 6** | f(n) = (n² + 2n + 1)/(n² + 1) für n → ∞ | – |
+
 ## Kapitel 1: Funktionen (S. 9–21)
 
 | ✓ | Nr | Thema | Seiten | Vorgerechnet im Skript | YouTube-Suchbegriff |

@@ -13,6 +13,8 @@
 
 8. **(01.12.2026, ersetzt die frühere Regel „nur Arbeitsblätter“) Lernen nach Themenliste.** Der Nutzer arbeitet Teil 1 Thema für Thema nach `Themenliste_Teil1_Beckoetter.md` ab (36 Lerneinheiten, nur aus dem Skript Teil 1). Pro Einheit: YouTube-Video (der Nutzer sucht selbst), Skriptseiten, vorgerechnete Aufgabe mit abgedeckter Lösung. Grund für die Änderung: Zwei Prüfagenten haben bestätigt, dass die Arbeitsblätter allein für Teil 1 nicht reichen.
 
+9. **(02.12.2026) Die Unterrichtsaufgaben gehören fest dazu.** Die Arbeitsblätter (`Mathe_1_Script_Leerblaetter_Beispiele___bungen_2026.pdf`) sind in der Themenliste bei ihrem Thema eingetragen und werden dort immer gerechnet: AB S. 8–9 bei Nr. 6, S. 1–3 bei Nr. 17, S. 4–5 und S. 7 bei Nr. 22, S. 6 bei Nr. 31. Der Nutzer rechnet selbst. Nichts vergessen, nur PowerPoints und hochgeladene Aufgaben verwenden.
+
 ## Arbeitsweise im Tutoring
 
 - Je Aufgabe: kurzes Muster aus den Unterlagen, dann eine Übung. Warten auf den Rechenweg des Nutzers. Bei Hängern nur einen kleinen Tipp geben.
