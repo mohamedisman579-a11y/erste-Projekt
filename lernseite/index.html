@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lernplan Statik und Mathe</title>
+<meta name="claude:search" content="Interaktiver Lernplan zum Abhaken für Technische Mechanik 1 (Statik) und Ingenieurmathematik 1 bis zu den Klausuren. Jede Lerneinheit hat ein Datum, eine Aufgabe und eine Methode; Häkchen werden gespeichert. Der Fortschritt erscheint als Träger mit Momentenlinie, dazu Wiederholungssonntage, Fehlerliste und Kochrezept für Schnittgrößen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, calm and precise
+   IDEA a statics exercise sheet: the plan is a beam from today to the exam, progress is its moment line
+   PICTURE SVG beam on supports A and B over the timeline, lessons as ticks, blue moment area filling with done lessons, red load arrow at today
+   COLOUR white drawing paper with faint grid, ink black, load red, moment blue, done green
+   TYPE Barlow Condensed for titles and numbers, Barlow for text
+   LAYOUT title row with countdown, beam full width, then "heute dran", filters and lesson list in one column; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10141a);--paper:light-dark(#f4f7fb,#171d26);--ink:light-dark(#15181d,#e9edf2);--mute:light-dark(#5a6372,#9aa6b6);--line:light-dark(#d5dce6,#2c3644);--red:light-dark(#d1253a,#ff5a6b);--blue:light-dark(#1f5fbf,#5d9bff);--blueT:light-dark(#1f5fbf2e,#5d9bff40);--green:light-dark(#16804a,#3fcf86);--grid:light-dark(#eef2f7,#161c24)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;line-height:1.05}
+h1{font-size:clamp(32px,5vw,48px);margin:0;text-wrap:balance}
+h2{font-size:28px;margin:36px 0 12px}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+.sub{color:var(--mute);margin:6px 0 0}
+.figs{display:flex;gap:24px;flex-wrap:wrap}
+.fg .num{font-size:clamp(34px,5vw,48px);display:block;white-space:nowrap}
+.fg small{color:var(--mute);font-size:14px}
+.fig{position:relative;height:250px;margin-top:18px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 14px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px 24px;margin-top:14px}
+.bar{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:10px;background:var(--paper);border-radius:5px;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--blue);transition:width .5s}
+.bar span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.today{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:10px;padding:14px 16px;margin-top:20px}
+.today h2{margin:0 0 8px;font-size:24px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.ctrl button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ph{font:700 20px "Barlow Condensed",sans-serif;margin:22px 0 6px;color:var(--mute)}
+ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.it{display:grid;grid-template-columns:44px 6.2em 1fr;gap:4px 12px;align-items:start;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 6px}
+.it input{width:26px;height:26px;margin:9px;accent-color:var(--green);cursor:pointer}
+.it .d{font:600 15px Barlow,sans-serif;white-space:nowrap;padding-top:10px;color:var(--mute)}
+.it .d.late{color:var(--red)}
+.it .t{display:block;font-weight:600;padding-top:9px}
+.it .h{display:block;color:var(--mute);font-size:15px;margin-top:2px}
+.it label{cursor:pointer}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:4px;padding:0 6px;margin-right:6px;color:#fff;vertical-align:1px}
+.tag.tm{background:var(--red)}.tag.ma{background:var(--blue)}.tag.wd{background:var(--green)}
+.it.done{background:var(--paper)}
+.it.done .t{text-decoration:line-through;text-decoration-color:var(--green);color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(20em,1fr));gap:24px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.card ol{margin:0;padding-left:1.4em}.card li{margin:4px 0}
+.note{color:var(--mute);font-size:14px;margin-top:20px}
+.save{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.it{grid-template-columns:44px 1fr}.it .d{grid-column:2;padding-top:0;order:3}.it label{grid-column:2}.fig{height:210px}}
+@media(prefers-reduced-motion:reduce){.bar b{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Statik und Mathe bis zur Klausur</h1>
+      <p class="sub">Jede Zeile ist ein Lernblock von ca. 90 Min. Erst allein lösen, dann mit der Lösung vergleichen. <span class="save" id="save">Speichern wird vorbereitet …</span></p>
+    </div>
+    <div class="figs">
+      <div class="fg"><span class="num" id="days">–</span><small>Tage bis Sa 30.01.</small></div>
+      <div class="fg"><span class="num" id="pct">–</span><small>der geplanten Blöcke erledigt</small></div>
+    </div>
+  </div>
+
+  <div class="fig" aria-label="Fortschritt als Träger mit Momentenlinie"><svg id="beam" role="img"></svg></div>
+  <div class="bars" id="bars"></div>
+
+  <section class="today">
+    <h2>Heute dran</h2>
+    <ul class="list" id="todayList"></ul>
+  </section>
+
+  <h2>Dein Plan</h2>
+  <div class="ctrl" role="group" aria-label="Filter">
+    <button data-f="all" aria-pressed="true">Alles</button>
+    <button data-f="tm" aria-pressed="false">Statik</button>
+    <button data-f="ma" aria-pressed="false">Mathe</button>
+    <button data-f="wd" aria-pressed="false">Wiederholungen</button>
+    <button data-f="open" aria-pressed="false">Nur offene</button>
+  </div>
+  <div id="plan"></div>
+
+  <h2>Werkzeugkasten</h2>
+  <div class="two">
+    <div class="card">
+      <h3>Kochrezept Schnittgrößen (Steppeler: x →, z ↓)</h3>
+      <ol>
+        <li>System zeichnen: Festlager A, Loslager B</li>
+        <li>Schräge Kräfte zerlegen: F<sub>x</sub> = F · cos α, F<sub>z</sub> = F · sin α</li>
+        <li>Freischneiden: A<sub>x</sub>, A<sub>z</sub>, B einzeichnen</li>
+        <li>ΣM<sub>A</sub> = 0 → B · ΣF<sub>z</sub> = 0 → A<sub>z</sub> · ΣF<sub>x</sub> = 0 → A<sub>x</sub> · Probe ΣM<sub>B</sub> = 0</li>
+        <li>Bereiche: Grenze an jeder Einzellast, jedem Moment, jedem Lager</li>
+        <li>Linkes Stück = positives Ufer: N →, V ↓, M ↺ (auch in Bereich 2!)</li>
+        <li>ΣF<sub>x</sub> → N · ΣF<sub>z</sub> → V · ΣM um den Schnitt → M</li>
+        <li>Werte an den Grenzen, überall dasselbe x einsetzen</li>
+        <li>Zustandslinien N, V, M untereinander, positiv nach unten, mit Einheit (kN, kNm)</li>
+        <li>Kontrolle: V springt um die Kraft · M = 0 am gelenkigen Lager · M<sub>max</sub> wo V das Vorzeichen wechselt</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Deine typischen Fehler</h3>
+      <ol>
+        <li>N in Bereich 2: N = −A<sub>x</sub> − F<sub>x</sub>, Vorzeichen von A<sub>x</sub> beachten</li>
+        <li>Spitze der M-Linie liegt genau unter der Einzellast, nicht bei x = 0</li>
+        <li>Drehsinn verwechselt: Kraft rechts vom Drehpunkt nach unten = ↻</li>
+        <li>Mathe: neue Zeile = ALTE Zeile − Faktor · Werkzeugzeile</li>
+        <li>Minus verloren, Komma verrutscht → Probe, Taschenrechner</li>
+        <li>Laplace: alle Terme addieren · Zeile malnehmen ändert D</li>
+        <li>Rang nicht zu früh ablesen</li>
+      </ol>
+      <p class="note">Tritt ein Fehler wieder auf: ins Fehlerprotokoll schreiben und am Sonntag neu rechnen.</p>
+    </div>
+  </div>
+  <p class="note">Grundlage: dein Lernstand vom 08.12., die Auswertung der 5 Steppeler-Altklausuren (Schnittgrößen ca. 75 % der Punkte) und der Gesamtplan bis 30.01. Mathe-Themen von Beckötter stehen als „laut Themenliste“, bis du die Liste am 14.12. geschrieben hast. Bei Abweichungen gilt Stud.IP.</p>
+</div>
+
+<script>
+{
+const P=[
+// Statik
+{id:"tm-g1",f:"tm",ph:1,pre:1,t:"Kraft in zwei Wirkungslinien zerlegen (zeichnerisch, Sinussatz)",h:"schon gelernt"},
+{id:"tm-g2",f:"tm",ph:1,pre:1,t:"Moment M = F · a mit Drehsinn",h:"schon gelernt"},
+{id:"tm-g3",f:"tm",ph:1,pre:1,t:"Lagerarten, Freischneiden, Lagerkräfte",h:"schon gelernt (8.1 selbst gerechnet)"},
+{id:"tm-r1",f:"tm",ph:1,d:"2026-12-17",t:"Resultierende: Größe, Winkel, Wirkungslinie als Geradengleichung",h:"Folie 03/04 nachrechnen, dann zeichnerisch kontrollieren"},
+{id:"tm-l1",f:"tm",ph:2,d:"2026-12-22",t:"Lagesicherheit: Gabelstapler (Kippen) und Kellergeschoss (Aufschwimmen)",h:"Blatt 04 · Kippkante suchen, Standmoment gegen Kippmoment"},
+{id:"tm-l2",f:"tm",ph:2,d:"2026-12-26",t:"Brückenpfeiler und Winkelstützmauer: Kippen, Gleiten, μ_min",h:"Übung Klausuraufgaben (2 S.)"},
+{id:"tm-l3",f:"tm",ph:2,d:"2027-01-06",t:"Altklausur-A1: Winkelstützwand / Werbetafel, max. Windlast",h:"unter Zeit: 1 Punkt ≈ 1 Minute"},
+{id:"tm-s0",f:"tm",ph:3,pre:1,t:"8.1 schräge Last komplett und Übungsaufgabe 1",h:"geschafft, mit Korrekturen"},
+{id:"tm-s1",f:"tm",ph:3,d:"2026-12-10",t:"Übungsaufgaben 3–5: Vorzeichen von N, V, M deuten",h:"gegen deine Fehler: N in Bereich 2, M-Linie, gleiches x"},
+{id:"tm-s2",f:"tm",ph:3,d:"2026-12-12",t:"8.2 mit Buchstaben (M_max = F·L/4) und 8.3 Einzelmoment (Sprung in M)",h:"erst allein, dann Mitschrift 09.12.2021 vergleichen"},
+{id:"tm-s3",f:"tm",ph:3,d:"2026-12-15",t:"8.4 Kragarm (M = −F·L) und Blatt 08 Aufgabe 1",h:"Einspannung: A_x, A_z und M_A"},
+{id:"tm-s4",f:"tm",ph:3,d:"2026-12-16",t:"Blatt 08 Aufgaben 2, 3, 4, 5",h:"schräge Last, Horizontallast, Einzelmoment, Zusatz"},
+{id:"tm-s5",f:"tm",ph:3,d:"2026-12-19",t:"Streckenlast 8.8–8.10",h:"V linear, M als Parabel, M_max wo V = 0"},
+{id:"tm-s6",f:"tm",ph:3,d:"2026-12-21",t:"Dreieckslast 8.11 und 8.12",h:"Ersatzkraft = Fläche, greift im Schwerpunkt (Drittelpunkt) an"},
+{id:"tm-s7",f:"tm",ph:3,d:"2026-12-23",t:"Kragarme 8.13",h:"vom freien Ende her schneiden spart die Lagerkräfte"},
+{id:"tm-s8",f:"tm",ph:3,d:"2026-12-28",t:"06 Auflagerkräfte 1–4 mit Schnittgrößen ergänzen",h:"komplett: Lager, N, V, M, Zustandslinien"},
+{id:"tm-s9",f:"tm",ph:3,d:"2026-12-29",t:"06 Auflagerkräfte 5–8 mit Schnittgrößen ergänzen",h:"gemischt, ohne nachzusehen"},
+{id:"tm-s10",f:"tm",ph:3,d:"2026-12-30",t:"Schräges Lager (30°) und schräger Träger",h:"eigene Aufgabe im Altklausur-Stil"},
+{id:"tm-s11",f:"tm",ph:3,d:"2026-12-31",t:"07 Rahmen 1–2",h:"an der rechtwinkligen Ecke ohne Last: N der Stütze wird V des Riegels und umgekehrt"},
+{id:"tm-s12",f:"tm",ph:3,d:"2027-01-02",t:"07 Rahmen 3–4 und Knickträger",h:"Bereiche pro Stab, gestrichelte Faser innen festlegen"},
+{id:"tm-k1",f:"tm",ph:4,d:"2027-01-05",t:"Altklausur WS 20/21 A3 unter Zeit",h:"danach korrigieren, Fehler ins Protokoll"},
+{id:"tm-k2",f:"tm",ph:4,d:"2027-01-07",t:"Altklausur SoSe 21 A3/A4 unter Zeit",h:"Punkte vorher schätzen, danach vergleichen"},
+{id:"tm-k3",f:"tm",ph:4,d:"2027-01-09",t:"Probeklausur 1: WS 19/20 komplett (120 Min.)",h:"Samstag-Klausurtag: danach 90 Min. Korrektur"},
+{id:"tm-k4",f:"tm",ph:4,d:"2027-01-12",t:"Fehler aus Probeklausur 1 gezielt nachüben",h:"3–5 Aufgaben zur schwächsten Stelle"},
+{id:"tm-k5",f:"tm",ph:4,d:"2027-01-14",t:"Altklausur SoSe 22 A3/A4 unter Zeit",h:"Rahmen und Streckenlast"},
+{id:"tm-k6",f:"tm",ph:4,d:"2027-01-16",t:"Gemischtes Set: Rahmen, Dreieckslast, Lagesicherheit",h:"Block 3 am Mathe-Klausurtag"},
+{id:"tm-k7",f:"tm",ph:4,d:"2027-01-17",t:"Frist: A4-Formelblatt fertig (beidseitig, handschriftlich)",h:"Vorlage Formelsammlung Nicolas; seit Dezember laufend ergänzt"},
+{id:"tm-k8",f:"tm",ph:4,d:"2027-01-19",t:"Eigene Klausuraufgabe: schräger Rahmen mit Streckenlast",h:"neue Zahlen, Altklausur-Stil"},
+{id:"tm-k9",f:"tm",ph:4,d:"2027-01-20",t:"Resultierende und Lagesicherheit gemischt",h:"Werbetafel, Winkelstützwand"},
+{id:"tm-k10",f:"tm",ph:4,d:"2027-01-21",t:"Gemischtes Set aus deinem Fehlerprotokoll",h:"nur Aufgaben, die schon einmal schiefgingen"},
+{id:"tm-k11",f:"tm",ph:4,d:"2027-01-26",t:"Probeklausur 2, Teil 1: eine noch nicht gerechnete Altklausur, A1 + A2",h:"90 Min. unter Zeit"},
+{id:"tm-k12",f:"tm",ph:4,d:"2027-01-27",t:"Probeklausur 2, Teil 2: A3 und Korrektur",h:"kein neuer Stoff mehr"},
+// Mathe
+{id:"ma-g1",f:"ma",ph:1,pre:1,t:"Determinanten: Sarrus, Laplace, Cramer, Dreiecksform",h:"schon gelernt"},
+{id:"ma-g2",f:"ma",ph:1,pre:1,t:"Matrizen: Typ, Transponieren, Falk-Schema, Rang mit Gauß",h:"schon gelernt"},
+{id:"ma-1",f:"ma",ph:1,d:"2026-12-09",t:"Inverse: 2×2 (2 1 / 5 3) und 3×3 (1 2 0 / 0 1 1 / 1 0 1)",h:"vorher 4×4-Determinante; Probe A · A⁻¹ = E mit Falk"},
+{id:"ma-2",f:"ma",ph:1,d:"2026-12-12",t:"Klausuraufgaben Matrizen, Folie 86–88",h:"unter Zeit, dann vergleichen"},
+{id:"ma-3",f:"ma",ph:1,d:"2026-12-14",t:"Beckötter: Unterlagen sichten, Themenliste schreiben",h:"pro Thema: kann ich / unsicher / neu"},
+{id:"ma-4",f:"ma",ph:1,d:"2026-12-16",t:"4×4-Determinante und λ-Aufgabe auffrischen, Neues aus der Filz-Vorlesung",h:"Wiederholung zuerst (15–20 Min.)"},
+{id:"ma-5",f:"ma",ph:2,d:"2026-12-19",t:"Beckötter: Ausklammern und Substitution",h:"Aufgaben ohne Lösung, dann vergleichen"},
+{id:"ma-6",f:"ma",ph:2,d:"2026-12-21",t:"Beckötter-Thema laut Themenliste (1)",h:"Lösungsbeispiel → Teilschritte → allein"},
+{id:"ma-7",f:"ma",ph:2,d:"2026-12-22",t:"Beckötter-Thema laut Themenliste (2)",h:"Lösungsbeispiel → Teilschritte → allein"},
+{id:"ma-8",f:"ma",ph:2,d:"2026-12-23",t:"Beckötter-Thema laut Themenliste (3)",h:"Lösungsbeispiel → Teilschritte → allein"},
+{id:"ma-9",f:"ma",ph:2,d:"2026-12-26",t:"Filz gemischt: Determinante, Inverse, Gauß, Rang",h:"je 1 Aufgabe, durcheinander"},
+{id:"ma-10",f:"ma",ph:2,d:"2026-12-28",t:"Beckötter-Thema laut Themenliste (4)",h:"Lösungsbeispiel → Teilschritte → allein"},
+{id:"ma-11",f:"ma",ph:2,d:"2026-12-29",t:"Beckötter-Thema laut Themenliste (5)",h:"Lösungsbeispiel → Teilschritte → allein"},
+{id:"ma-12",f:"ma",ph:2,d:"2026-12-30",t:"Beckötter gemischt",h:"alle Themen durcheinander"},
+{id:"ma-13",f:"ma",ph:3,d:"2026-12-31",t:"Filz-Klausuraufgaben unter Zeit",h:"Folien-Klausuraufgaben oder Altklausur"},
+{id:"ma-14",f:"ma",ph:3,d:"2027-01-02",t:"Alles gemischt: Filz und Beckötter",h:"6 Aufgaben, je ca. 12 Min."},
+{id:"ma-15",f:"ma",ph:4,d:"2027-01-04",t:"Klausuraufgaben Filz unter Zeit",h:"Altklausur, falls vorhanden, sonst Folien"},
+{id:"ma-16",f:"ma",ph:4,d:"2027-01-06",t:"Klausuraufgaben Beckötter unter Zeit",h:"Altklausur, falls vorhanden, sonst Übungsblätter"},
+{id:"ma-17",f:"ma",ph:4,d:"2027-01-11",t:"Fehler gezielt nachüben",h:"aus dem Fehlerprotokoll"},
+{id:"ma-18",f:"ma",ph:4,d:"2027-01-13",t:"Gemischtes Set Filz und Beckötter",h:"ohne Hilfen"},
+{id:"ma-19",f:"ma",ph:4,d:"2027-01-16",t:"Probeklausur Mathe (120 Min.)",h:"Samstag-Klausurtag: danach 90 Min. Korrektur"},
+{id:"ma-20",f:"ma",ph:4,d:"2027-01-18",t:"Fehler aus der Probeklausur",h:"3–5 Aufgaben zur schwächsten Stelle"},
+{id:"ma-21",f:"ma",ph:4,d:"2027-01-20",t:"Definitionen und Rechenregeln aus dem Kopf",h:"aufschreiben, dann mit Folien vergleichen"},
+{id:"ma-22",f:"ma",ph:4,d:"2027-01-23",t:"Gemischtes Set",h:"Block 3 am Bauko-Klausurtag"},
+{id:"ma-23",f:"ma",ph:4,d:"2027-01-25",t:"Fehlerprotokoll neu rechnen",h:"kein neuer Stoff"},
+{id:"ma-24",f:"ma",ph:4,d:"2027-01-27",t:"Letztes gemischtes Set",h:"danach nur noch Formeln abrufen"}
+];
+const PH={1:"Phase 1 · Grundlagen",2:"Phase 2 · Gleichgewicht, Lagesicherheit, Breite",3:"Phase 3 · Schnittgrößen und Vertiefung",4:"Phase 4 · Klausursimulation"};
+const WK=[["2026-12-09","2026-12-13","Woche 1 · Mi 09.12.–So 13.12. · Lücken schließen"],["2026-12-14","2026-12-20","Woche 2 · Mo 14.12.–So 20.12. · Lücken schließen"],["2026-12-21","2026-12-27","Woche 3 · Mo 21.12.–So 27.12. · Pause (frei 24./25.12.)"],["2026-12-28","2027-01-03","Woche 4 · Mo 28.12.–So 03.01. · Pause (frei 01.01.)"],["2027-01-04","2027-01-10","Woche 5 · Mo 04.01.–So 10.01. · Klausurformat"],["2027-01-11","2027-01-17","Woche 6 · Mo 11.01.–So 17.01. · Klausurformat"],["2027-01-18","2027-01-24","Woche 7 · Mo 18.01.–So 24.01. · Klausurformat"],["2027-01-25","2027-01-29","Woche 8 · Mo 25.01.–Fr 29.01. · Festigen, kein neuer Stoff"]];
+const PHM={1:"Phase 1 · Lineare Algebra (Filz) und Einstieg Beckötter",2:"Phase 2 · Beckötter-Teil",3:"Phase 3 · Mischen",4:"Phase 4 · Klausursimulation"};
+const START=new Date(2026,11,9),EXAM=new Date(2027,0,30),DAY=864e5;
+const pd=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const ymd=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
+const lab=s=>{const x=pd(s);return WD[x.getDay()]+" "+String(x.getDate()).padStart(2,"0")+"."+String(x.getMonth()+1).padStart(2,"0")+"."};
+// Wiederholungssonntage: Themen, deren erstes Lernen 3–9, 10–16 oder 21–27 Tage zurückliegt
+const K={"tm-r1":"Resultierende","tm-l1":"Lagesicherheit Kippen/Aufschwimmen","tm-l2":"Kippen, Gleiten, μ_min","tm-l3":"Altklausur-A1 Lagesicherheit","tm-s1":"Vorzeichen N, V, M","tm-s2":"8.2 und 8.3","tm-s3":"Kragarm 8.4","tm-s4":"Blatt 08","tm-s5":"Streckenlast","tm-s6":"Dreieckslast","tm-s7":"Kragarme 8.13","tm-s8":"Auflagerkräfte 06 (1–4)","tm-s9":"Auflagerkräfte 06 (5–8)","tm-s10":"schräges Lager","tm-s11":"Rahmen 1–2","tm-s12":"Rahmen 3–4, Knickträger","ma-1":"Inverse","ma-2":"Matrizen-Klausuraufgaben","ma-4":"4×4-Determinante, λ","ma-5":"Ausklammern, Substitution","ma-6":"Beckötter (1)","ma-7":"Beckötter (2)","ma-8":"Beckötter (3)","ma-10":"Beckötter (4)","ma-11":"Beckötter (5)"};
+const W=[];
+// je Thema 2 Sonntage: der erste mindestens 4 Tage, der zweite mindestens 18 Tage nach dem ersten Lernen
+const SUN=[];for(let s=new Date(2026,11,13);s<EXAM;s=new Date(s.getTime()+7*DAY))SUN.push(s);
+const REP={};for(const p of P)if(p.d&&K[p.id]){const t=pd(p.d);for(const g of[4,18]){const s=SUN.find(x=>Math.round((x-t)/DAY)>=g);if(s)(REP[ymd(s)]=REP[ymd(s)]||[]).push(K[p.id])}}
+for(const s of SUN){
+  const names=REP[ymd(s)]||[];
+  if(names.length)W.push({id:"wd-"+ymd(s),f:"wd",ph:0,d:ymd(s),t:"Wiederholungssonntag: je 1 Aufgabe aus dem Kopf",h:(names.length>8?"Nur Ansatz und Skizze, ca. 7 Min. pro Thema: ":"ca. 10–15 Min. pro Thema: ")+names.join(" · ")});
+}
+const ALL=P.concat(W).sort((a,b)=>(a.d||"0").localeCompare(b.d||"0"));
+let st={};const KEY="tm1plan-v1";
+try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const isDone=p=>p.id in st?!!st[p.id]:!!p.pre;
+let filt="all",db=null,uid=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=ymd(new Date());
+const row=p=>{const dn=isDone(p),late=p.d&&p.d<today&&!dn;return `<li class="it${dn?" done":""}"><input type="checkbox" id="c-${p.id}" data-id="${p.id}"${dn?" checked":""} aria-label="erledigt"><span class="d${late?" late":""}">${p.d?lab(p.d):"erledigt"}</span><label for="c-${p.id}"><span class="t"><span class="tag ${p.f}">${p.f=="tm"?"Statik":p.f=="ma"?"Mathe":"Wdh."}</span>${esc(p.t)}</span><span class="h">${esc(p.h)}</span></label></li>`};
+const $=id=>document.getElementById(id);
+function render(){
+  const tl=ALL.filter(p=>p.d&&(p.d==today||(p.d<today&&!isDone(p))));
+  $("todayList").innerHTML=tl.length?tl.map(row).join(""):`<li class="h">Heute steht kein Statik- oder Mathe-Block an. Nächster: ${(()=>{const n=ALL.find(p=>p.d&&p.d>today&&!isDone(p));return n?lab(n.d)+", "+esc(n.t):"alles erledigt"})()}</li>`;
+  let html="";
+  let groups;
+  if(filt=="wd")groups=[["Wiederholungssonntage",ALL.filter(p=>p.f=="wd")]];
+  else if(filt=="tm"||filt=="ma")groups=[1,2,3,4].map(k=>[(filt=="ma"?PHM:PH)[k],ALL.filter(p=>p.ph==k&&p.f==filt)]);
+  else{const sel=p=>filt!="open"||!isDone(p);groups=WK.map(([a,b,n])=>[n,ALL.filter(p=>p.d&&p.d>=a&&p.d<=b&&sel(p))]).concat([["Schon vorher gelernt",ALL.filter(p=>p.pre&&!p.d&&sel(p))]])}
+  for(const[n,l]of groups)if(l.length)html+=`<div class="ph">${n}</div><ul class="list">${l.map(row).join("")}</ul>`;
+  $("plan").innerHTML=html||`<p class="h">Nichts offen. Stark.</p>`;
+  const sum=f=>{const l=ALL.filter(p=>!p.pre&&(!f||p.f==f));return[l.filter(isDone).length,l.length]};
+  const [a,b]=sum();$("pct").textContent=Math.round(100*a/b)+" %";
+  $("days").textContent=Math.max(0,Math.round((EXAM-pd(today))/DAY));
+  $("bars").innerHTML=[["tm","Statik"],["ma","Mathe"],["wd","Wiederholungen"]].map(([f,n])=>{const[x,y]=sum(f);return `<div class="bar"><span>${n}</span><i><b style="width:${100*x/y}%"></b></i><span>${x} / ${y}</span></div>`}).join("");
+  draw();
+}
+const svg=$("beam");
+function draw(){
+  const Wd=svg.clientWidth,H=svg.clientHeight;if(!Wd)return;
+  const L=Wd<520?22:48,R=Wd-(Wd<520?22:48),y0=Math.max(92,Math.round(H*.4)),span=EXAM-START;
+  const X=t=>L+(R-L)*Math.min(1,Math.max(0,(t-START)/span));
+  const done=ALL.filter(p=>!p.pre),frac=done.filter(isDone).length/done.length;
+  const depth=H-y0-46;let path=`M${L},${y0+8}`;
+  for(let i=0;i<=40;i++){const u=i/40;path+=` L${L+(R-L)*u},${y0+8+depth*4*u*(1-u)}`}
+  const tx=X(pd(today));
+  let s=`<defs><clipPath id="cp"><rect x="${L}" y="0" width="${(R-L)*frac}" height="${H}"/></clipPath></defs>`;
+  s+=`<path d="${path} Z" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>`;
+  s+=`<path d="${path} Z" fill="var(--blueT)" stroke="var(--blue)" stroke-width="2" clip-path="url(#cp)"/>`;
+  s+=`<rect x="${L}" y="${y0}" width="${R-L}" height="8" fill="var(--ink)"/>`;
+  s+=`<path d="M${L},${y0+8} l-12,20 h24 Z" fill="none" stroke="var(--ink)" stroke-width="2"/><line x1="${L-16}" y1="${y0+30}" x2="${L+16}" y2="${y0+30}" stroke="var(--ink)" stroke-width="2"/>`;
+  s+=`<path d="M${R},${y0+8} l-12,20 h24 Z" fill="none" stroke="var(--ink)" stroke-width="2"/><line x1="${R-16}" y1="${y0+34}" x2="${R+16}" y2="${y0+34}" stroke="var(--ink)" stroke-width="2"/>`;
+  for(const p of ALL)if(p.d){const x=X(pd(p.d));s+=`<line x1="${x}" y1="${y0-2}" x2="${x}" y2="${y0-12}" stroke="${isDone(p)?"var(--green)":p.f=="tm"?"var(--red)":p.f=="ma"?"var(--blue)":"var(--mute)"}" stroke-width="3"/>`}
+  s+=`<line x1="${tx}" y1="${y0-64}" x2="${tx}" y2="${y0-16}" stroke="var(--red)" stroke-width="3"/><path d="M${tx},${y0-14} l-7,-12 h14 Z" fill="var(--red)"/>`;
+  s+=`<text x="${tx}" y="${y0-70}" text-anchor="${tx<L+60?"start":tx>R-60?"end":"middle"}" fill="var(--red)">heute</text>`;
+  s+=`<text x="${L-8}" y="${H-10}">09.12.</text><text x="${R+8}" y="${H-10}" text-anchor="end">Sa 30.01. Klausuren</text>`;
+  s+=`<text x="${(L+R)/2}" y="${y0+8+depth*.55}" text-anchor="middle" fill="var(--blue)">M-Linie = dein Fortschritt: ${Math.round(frac*100)} % der Lernblöcke</text>`;
+  svg.innerHTML=s;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+document.addEventListener("change",e=>{
+  const id=e.target.dataset&&e.target.dataset.id;if(!id)return;
+  st[id]=e.target.checked;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(_){}
+  render();
+  if(db&&uid)db.collection("data/users/"+uid).doc(id).set({done:e.target.checked,at:Date.now()}).catch(()=>{$("save").textContent="Speichern im Konto fehlgeschlagen, nur in diesem Browser gespeichert."});
+});
+document.querySelectorAll(".ctrl button").forEach(b=>b.addEventListener("click",()=>{filt=b.dataset.f;document.querySelectorAll(".ctrl button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()}));
+render();
+(async()=>{
+  const c=window.claude;if(!c||!c.use){$("save").textContent="Häkchen werden in diesem Browser gespeichert.";return}
+  const tm=setTimeout(()=>{$("save").textContent="Häkchen werden in diesem Browser gespeichert."},10000);
+  try{
+    const [d,u]=await Promise.all([c.use("db"),c.use("user")]);
+    if(!d||!u){clearTimeout(tm);$("save").textContent="Häkchen werden in diesem Browser gespeichert.";return}
+    uid=await u.id();db=d;
+    db.collection("data/users/"+uid).onSnapshot(snap=>{
+      clearTimeout(tm);
+      for(const doc of snap.docs){const v=doc.data();if(v&&typeof v.done=="boolean")st[doc.id]=v.done}
+      try{localStorage.setItem(KEY,JSON.stringify(st))}catch(_){}
+      $("save").textContent="Häkchen werden in deinem Konto gespeichert.";render();
+    },()=>{clearTimeout(tm);$("save").textContent="Häkchen werden in diesem Browser gespeichert."});
+  }catch(e){clearTimeout(tm);$("save").textContent="Häkchen werden in diesem Browser gespeichert."}
+})();
+}
+</script>
+</body>
+</html>
