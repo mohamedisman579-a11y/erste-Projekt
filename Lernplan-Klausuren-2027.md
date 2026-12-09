@@ -171,7 +171,8 @@ Die meiste Zeit. Pro Pausentag 3 Blöcke in **drei verschiedenen Fächern** + Ka
 - Baustoffe: 1 Probeklausur in 90 Min. am Mi 13.01. (statt des Statik-Blocks), Lernzettel als Kontrolle.
 - Unter der Woche: Blöcke mit **2 großen Altklausur-Aufgaben unter Zeit**, dann gezielt die Themen, die Punkte gekostet haben.
 - Vor jeder Probeklausur Punkte schätzen, danach vergleichen.
-- Formelblatt Statik (A4) und Bauko-Formelsammlung (4 Seiten) bis **So 17.01. fertig**.
+- Formelblatt Statik (A4) und Bauko-Formelsammlung (4 Seiten) bis **So 17.01. fertig**. Kein eigener Block: Am Ende jedes Statik- bzw. Bauko-Blocks 5 Min. ergänzen, was gefehlt hat.
+- Dichte Sonntage (10.01., 17.01.): pro Wiederholungsthema nur **1** Aufgabe.
 
 **Phase D: Festigen (Woche 8, 25.01.-29.01., und zwischen den Klausuren)**
 - **Kein neuer Stoff.** Nur Fehlerprotokoll, Formeln aus dem Kopf, je 1 gemischtes Aufgabenset pro Fach.
