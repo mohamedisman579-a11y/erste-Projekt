@@ -53,7 +53,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .it .h{display:block;color:var(--mute);font-size:15px;margin-top:2px}
 .it label{cursor:pointer}
 .tag{display:inline-block;font-size:13px;font-weight:600;border-radius:4px;padding:0 6px;margin-right:6px;color:#fff;vertical-align:1px}
-.tag.tm{background:var(--red)}.tag.ma{background:var(--blue)}.tag.wd{background:var(--green)}
+.tag.tm{background:var(--red)}.tag.ma{background:var(--blue)}.tag.wd{background:var(--green)}.tag.bs{background:#7a5a2b}
 .it.done{background:var(--paper)}
 .it.done .t{text-decoration:line-through;text-decoration-color:var(--green);color:var(--mute)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(20em,1fr));gap:24px}
@@ -91,6 +91,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
     <button data-f="all" aria-pressed="true">Alles</button>
     <button data-f="tm" aria-pressed="false">Statik</button>
     <button data-f="ma" aria-pressed="false">Mathe</button>
+    <button data-f="bs" aria-pressed="false">Baustoffe täglich</button>
     <button data-f="wd" aria-pressed="false">Wiederholungen</button>
     <button data-f="open" aria-pressed="false">Nur offene</button>
   </div>
@@ -212,29 +213,33 @@ for(const s of SUN){
   const names=REP[ymd(s)]||[];
   if(names.length)W.push({id:"wd-"+ymd(s),f:"wd",ph:0,d:ymd(s),t:"Wiederholungssonntag: je 1 Aufgabe aus dem Kopf",h:(names.length>8?"Nur Ansatz und Skizze, ca. 7 Min. pro Thema: ":"ca. 10–15 Min. pro Thema: ")+names.join(" · ")});
 }
-const ALL=P.concat(W).sort((a,b)=>(a.d||"0").localeCompare(b.d||"0"));
+// Baustoffkunde: jeden Tag 15 Karteikarten in NotebookLM (Regel seit 09.12.)
+const BS=[];for(let x=new Date(2026,11,9);x<EXAM;x=new Date(x.getFullYear(),x.getMonth(),x.getDate()+1))BS.push({id:"bs-"+ymd(x),f:"bs",ph:0,d:ymd(x),t:"Baustoffkunde: 15 Karteikarten in NotebookLM",h:"erst die falschen von gestern, dann 15 neue · Antwort laut sagen, bevor du umdrehst"});
+const ALL=P.concat(W,BS).sort((a,b)=>(a.d||"0").localeCompare(b.d||"0"));
 let st={};const KEY="tm1plan-v1";
 try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
 const isDone=p=>p.id in st?!!st[p.id]:!!p.pre;
 let filt="all",db=null,uid=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=ymd(new Date());
-const row=p=>{const dn=isDone(p),late=p.d&&p.d<today&&!dn;return `<li class="it${dn?" done":""}"><input type="checkbox" id="c-${p.id}" data-id="${p.id}"${dn?" checked":""} aria-label="erledigt"><span class="d${late?" late":""}">${p.d?lab(p.d):"erledigt"}</span><label for="c-${p.id}"><span class="t"><span class="tag ${p.f}">${p.f=="tm"?"Statik":p.f=="ma"?"Mathe":"Wdh."}</span>${esc(p.t)}</span><span class="h">${esc(p.h)}</span></label></li>`};
+const row=p=>{const dn=isDone(p),late=p.d&&p.d<today&&!dn;return `<li class="it${dn?" done":""}"><input type="checkbox" id="c-${p.id}" data-id="${p.id}"${dn?" checked":""} aria-label="erledigt"><span class="d${late?" late":""}">${p.d?lab(p.d):"erledigt"}</span><label for="c-${p.id}"><span class="t"><span class="tag ${p.f}">${p.f=="tm"?"Statik":p.f=="ma"?"Mathe":p.f=="bs"?"Baustoffe":"Wdh."}</span>${esc(p.t)}</span><span class="h">${esc(p.h)}</span></label></li>`};
 const $=id=>document.getElementById(id);
+const streak=()=>{let n=0;for(let x=pd(today);;x=new Date(x.getFullYear(),x.getMonth(),x.getDate()-1)){const k="bs-"+ymd(x);if(st[k])n++;else if(ymd(x)!=today||x<START)break;if(x<=START)break}return n};
 function render(){
-  const tl=ALL.filter(p=>p.d&&(p.d==today||(p.d<today&&!isDone(p))));
+  const tl=ALL.filter(p=>p.d&&(p.d==today||(p.f!="bs"&&p.d<today&&!isDone(p))));
   $("todayList").innerHTML=tl.length?tl.map(row).join(""):`<li class="h">Heute steht kein Statik- oder Mathe-Block an. Nächster: ${(()=>{const n=ALL.find(p=>p.d&&p.d>today&&!isDone(p));return n?lab(n.d)+", "+esc(n.t):"alles erledigt"})()}</li>`;
   let html="";
   let groups;
   if(filt=="wd")groups=[["Wiederholungssonntage",ALL.filter(p=>p.f=="wd")]];
+  else if(filt=="bs")groups=[["Baustoffkunde jeden Tag (Serie: "+streak()+(streak()==1?" Tag)":" Tage)"),ALL.filter(p=>p.f=="bs")]];
   else if(filt=="tm"||filt=="ma")groups=[1,2,3,4].map(k=>[(filt=="ma"?PHM:PH)[k],ALL.filter(p=>p.ph==k&&p.f==filt)]);
-  else{const sel=p=>filt!="open"||!isDone(p);groups=WK.map(([a,b,n])=>[n,ALL.filter(p=>p.d&&p.d>=a&&p.d<=b&&sel(p))]).concat([["Schon vorher gelernt",ALL.filter(p=>p.pre&&!p.d&&sel(p))]])}
+  else{const sel=p=>filt!="open"||!isDone(p);groups=WK.map(([a,b,n])=>[n,ALL.filter(p=>p.d&&p.f!="bs"&&p.d>=a&&p.d<=b&&sel(p))]).concat([["Schon vorher gelernt",ALL.filter(p=>p.pre&&!p.d&&sel(p))]])}
   for(const[n,l]of groups)if(l.length)html+=`<div class="ph">${n}</div><ul class="list">${l.map(row).join("")}</ul>`;
   $("plan").innerHTML=html||`<p class="h">Nichts offen. Stark.</p>`;
-  const sum=f=>{const l=ALL.filter(p=>!p.pre&&(!f||p.f==f));return[l.filter(isDone).length,l.length]};
+  const sum=f=>{const l=ALL.filter(p=>!p.pre&&(f?p.f==f:p.f!="bs"));return[l.filter(isDone).length,l.length]};
   const [a,b]=sum();$("pct").textContent=Math.round(100*a/b)+" %";
   $("days").textContent=Math.max(0,Math.round((EXAM-pd(today))/DAY));
-  $("bars").innerHTML=[["tm","Statik"],["ma","Mathe"],["wd","Wiederholungen"]].map(([f,n])=>{const[x,y]=sum(f);return `<div class="bar"><span>${n}</span><i><b style="width:${100*x/y}%"></b></i><span>${x} / ${y}</span></div>`}).join("");
+  $("bars").innerHTML=[["tm","Statik"],["ma","Mathe"],["bs","Baustoffe"],["wd","Wiederholungen"]].map(([f,n])=>{const[x,y]=sum(f);return `<div class="bar"><span>${n}</span><i><b style="width:${100*x/y}%"></b></i><span>${x} / ${y}</span></div>`}).join("");
   draw();
 }
 const svg=$("beam");
@@ -242,7 +247,7 @@ function draw(){
   const Wd=svg.clientWidth,H=svg.clientHeight;if(!Wd)return;
   const L=Wd<520?22:48,R=Wd-(Wd<520?22:48),y0=Math.max(92,Math.round(H*.4)),span=EXAM-START;
   const X=t=>L+(R-L)*Math.min(1,Math.max(0,(t-START)/span));
-  const done=ALL.filter(p=>!p.pre),frac=done.filter(isDone).length/done.length;
+  const done=ALL.filter(p=>!p.pre&&p.f!="bs"),frac=done.filter(isDone).length/done.length;
   const depth=H-y0-46;let path=`M${L},${y0+8}`;
   for(let i=0;i<=40;i++){const u=i/40;path+=` L${L+(R-L)*u},${y0+8+depth*4*u*(1-u)}`}
   const tx=X(pd(today));
@@ -252,7 +257,7 @@ function draw(){
   s+=`<rect x="${L}" y="${y0}" width="${R-L}" height="8" fill="var(--ink)"/>`;
   s+=`<path d="M${L},${y0+8} l-12,20 h24 Z" fill="none" stroke="var(--ink)" stroke-width="2"/><line x1="${L-16}" y1="${y0+30}" x2="${L+16}" y2="${y0+30}" stroke="var(--ink)" stroke-width="2"/>`;
   s+=`<path d="M${R},${y0+8} l-12,20 h24 Z" fill="none" stroke="var(--ink)" stroke-width="2"/><line x1="${R-16}" y1="${y0+34}" x2="${R+16}" y2="${y0+34}" stroke="var(--ink)" stroke-width="2"/>`;
-  for(const p of ALL)if(p.d){const x=X(pd(p.d));s+=`<line x1="${x}" y1="${y0-2}" x2="${x}" y2="${y0-12}" stroke="${isDone(p)?"var(--green)":p.f=="tm"?"var(--red)":p.f=="ma"?"var(--blue)":"var(--mute)"}" stroke-width="3"/>`}
+  for(const p of ALL)if(p.d&&p.f!="bs"){const x=X(pd(p.d));s+=`<line x1="${x}" y1="${y0-2}" x2="${x}" y2="${y0-12}" stroke="${isDone(p)?"var(--green)":p.f=="tm"?"var(--red)":p.f=="ma"?"var(--blue)":"var(--mute)"}" stroke-width="3"/>`}
   s+=`<line x1="${tx}" y1="${y0-64}" x2="${tx}" y2="${y0-16}" stroke="var(--red)" stroke-width="3"/><path d="M${tx},${y0-14} l-7,-12 h14 Z" fill="var(--red)"/>`;
   s+=`<text x="${tx}" y="${y0-70}" text-anchor="${tx<L+60?"start":tx>R-60?"end":"middle"}" fill="var(--red)">heute</text>`;
   s+=`<text x="${L-8}" y="${H-10}">09.12.</text><text x="${R+8}" y="${H-10}" text-anchor="end">Sa 30.01. Klausuren</text>`;

@@ -100,6 +100,10 @@ Quellen u. a. (Studycheck- und Forenberichte nur als Suchausschnitt gesehen): FA
 - **Baukonstruktion + Bauphysik**: **noch gar nicht angefangen.** Das ist dein größtes Risiko.
 - **Baustoffkunde**: Lernzettel fertig (97 Seiten; laut deinem Notion ca. 94 % bei einer Probeklausur mit dem Zettel), aber noch nicht gelernt. Einige Folien fehlen.
 
+### Feste Regel: Baustoffkunde jeden Tag (seit 09.12.)
+
+**Jeden Tag, auch am Wochenende und an freien Tagen: 15 Karteikarten Baustoffkunde in NotebookLM** (die Karten sind fertig). Erst die falschen Karten von gestern, dann 15 neue. Antwort laut sagen, bevor du umdrehst. Das ersetzt die bisherigen „Baustoffe-Karten“ in den Tagesplänen.
+
 ### Zeitbudget (ehrlich gerechnet)
 
 Deine Angabe: ca. 3-4 h an Vorlesungstagen, ca. 6 h in der Pause. Mit Pausen und Essen bleiben davon **netto** ca. 3,3 h bzw. **5 h echte Lernzeit**. Damit rechne ich.
