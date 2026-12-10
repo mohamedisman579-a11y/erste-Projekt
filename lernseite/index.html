@@ -171,11 +171,11 @@ const P=[
 {id:"ma-g1",f:"ma",ph:1,pre:1,t:"Determinanten: Sarrus, Laplace, Cramer, Dreiecksform",h:"schon gelernt"},
 {id:"ma-g2",f:"ma",ph:1,pre:1,t:"Matrizen: Typ, Transponieren, Falk-Schema, Rang mit Gauß",h:"schon gelernt"},
 {id:"ma-1",f:"ma",ph:1,d:"2026-12-09",t:"Inverse: 2×2 (2 1 / 5 3) und 3×3 (1 2 0 / 0 1 1 / 1 0 1)",h:"vorher 4×4-Determinante; Probe A · A⁻¹ = E mit Falk"},
-{id:"ma-lgs1",f:"ma",ph:1,d:"2026-12-10",t:"Filz LGS: Cramer und Gauß-Schema mit Kontrollzeile (Folie 10–20)",h:"je 2 Aufgaben hintereinander richtig, dann weiter"},
-{id:"ma-b0",f:"ma",ph:1,d:"2026-12-10",t:"Beckötter Kap. 6 Ableitungen: Eingangstest (Übungsfolie 28, Teil 2)",h:"7 Ableitungen, Unbekanntes mit ? markieren"},
+{id:"ma-lgs1",f:"ma",ph:1,d:"2026-12-10",t:"Filz LGS komplett: Cramer, Gauß-Schema mit Kontrollzeile, Sonderfälle, Rang-Regel (Folie 10–29)",h:"je 2 Aufgaben hintereinander richtig, dann weiter"},
+{id:"ma-b0",f:"ma",ph:1,d:"2026-12-11",t:"Beckötter Kap. 6 Ableitungen: Eingangstest (Übungsfolie 28, Teil 2)",h:"7 Ableitungen, Unbekanntes mit ? markieren"},
 {id:"ma-2",f:"ma",ph:1,d:"2026-12-12",t:"Beckötter Kap. 6 Ableitungen: Produkt-, Quotienten-, Kettenregel (Teil 2, Folie 19–28, Übungen 39–47)",h:"Tabelle Grundableitungen aus dem Kopf, dann Übungsfolien 28 und 43–47"},
 {id:"ma-3",f:"ma",ph:1,d:"2026-12-14",t:"Beckötter Kap. 7 Funktionsuntersuchung: Kurvendiskussion (Teil 2, Folie 48–80)",h:"Symmetrie, Nullstellen, Extrema, Krümmung, Wendestellen; Beispiel x³−5x²+8x−4"},
-{id:"ma-4",f:"ma",ph:1,d:"2026-12-16",t:"Filz LGS: Sonderfälle und Rang-Regel (Folie 21–29), dazu Matrizen-Klausuraufgaben Folie 86–88",h:"Wiederholung zuerst (15–20 Min.)"},
+{id:"ma-4",f:"ma",ph:1,d:"2026-12-16",t:"Filz: LGS-Wiederholung (1 Gauß, 1 Sonderfall) und Matrizen-Klausuraufgaben Folie 86–88",h:"Wiederholung zuerst (15–20 Min.)"},
 {id:"ma-5",f:"ma",ph:2,d:"2026-12-19",t:"Beckötter Kap. 8 Anwendung: Extremwertprobleme Flächen (Weide, Rinne, Rechteck im Halbkreis)",h:"HB → NB → NB in HB → ableiten → prüfen"},
 {id:"ma-6",f:"ma",ph:2,d:"2026-12-21",t:"Beckötter Kap. 8 Anwendung: Extremwertprobleme Körper und Punkt auf Graph (Dose, Baumstamm, Dachgeschoss)",h:"eigene Mitschrift ohne Lösung nachrechnen"},
 {id:"ma-7",f:"ma",ph:2,d:"2026-12-22",t:"Beckötter Kap. 2 Funktionstypen: Parabel, Polynome, Polynomdivision (Teil 1, Folie 23–53, Übung 157)",h:"erste Nullstelle raten, dann dividieren"},
@@ -206,7 +206,7 @@ const ymd=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+Stri
 const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
 const lab=s=>{const x=pd(s);return WD[x.getDay()]+" "+String(x.getDate()).padStart(2,"0")+"."+String(x.getMonth()+1).padStart(2,"0")+"."};
 // Wiederholungssonntage: Themen, deren erstes Lernen 3–9, 10–16 oder 21–27 Tage zurückliegt
-const K={"tm-r1":"Resultierende","tm-l1":"Lagesicherheit Kippen/Aufschwimmen","tm-l2":"Kippen, Gleiten, μ_min","tm-l3":"Altklausur-A1 Lagesicherheit","tm-s1":"Vorzeichen N, V, M","tm-s2":"8.2 und 8.3","tm-s3":"Kragarm 8.4","tm-s4":"Blatt 08","tm-s5":"Streckenlast","tm-s6":"Dreieckslast","tm-s7":"Kragarme 8.13","tm-s8":"Auflagerkräfte 06 (1–4)","tm-s9":"Auflagerkräfte 06 (5–8)","tm-s10":"schräges Lager","tm-s11":"Rahmen 1–2","tm-s12":"Rahmen 3–4, Knickträger","ma-1":"Inverse","ma-b0":"Grundableitungen","ma-9":"Filz gemischt","ma-lgs1":"LGS Cramer/Gauß","ma-2":"Ableitungsregeln","ma-3":"Kurvendiskussion","ma-4":"LGS Rang/Sonderfälle","ma-5":"Extremwert Flächen","ma-6":"Extremwert Körper/Graph","ma-7":"Polynomdivision","ma-8":"gebrochen-rational","ma-10":"Exp/Log-Gleichungen","ma-11":"Trigonometrie","ma-12":"Umkehrfunktion","ma-13":"Grenzwerte, L'Hospital"};
+const K={"tm-r1":"Resultierende","tm-l1":"Lagesicherheit Kippen/Aufschwimmen","tm-l2":"Kippen, Gleiten, μ_min","tm-l3":"Altklausur-A1 Lagesicherheit","tm-s1":"Vorzeichen N, V, M","tm-s2":"8.2 und 8.3","tm-s3":"Kragarm 8.4","tm-s4":"Blatt 08","tm-s5":"Streckenlast","tm-s6":"Dreieckslast","tm-s7":"Kragarme 8.13","tm-s8":"Auflagerkräfte 06 (1–4)","tm-s9":"Auflagerkräfte 06 (5–8)","tm-s10":"schräges Lager","tm-s11":"Rahmen 1–2","tm-s12":"Rahmen 3–4, Knickträger","ma-1":"Inverse","ma-b0":"Grundableitungen","ma-9":"Filz gemischt","ma-lgs1":"LGS Cramer/Gauß","ma-2":"Ableitungsregeln","ma-3":"Kurvendiskussion","ma-4":"Matrizen-Klausuraufgaben","ma-5":"Extremwert Flächen","ma-6":"Extremwert Körper/Graph","ma-7":"Polynomdivision","ma-8":"gebrochen-rational","ma-10":"Exp/Log-Gleichungen","ma-11":"Trigonometrie","ma-12":"Umkehrfunktion","ma-13":"Grenzwerte, L'Hospital"};
 const W=[];
 // je Thema 2 Sonntage: der erste mindestens 4 Tage, der zweite mindestens 18 Tage nach dem ersten Lernen
 const SUN=[];for(let s=new Date(2026,11,13);s<EXAM;s=new Date(s.getTime()+7*DAY))SUN.push(s);

@@ -294,10 +294,11 @@ Quelle: Beckötter-Skript Teil 1, Folie 4 und 6 (gemeinsame K2 mit Filz, je 50 %
 
 | Datum | Thema |
 |---|---|
-| Do 10.12. | Filz LGS: Cramer, Gauß-Schema (Folie 10–20) · Beckötter: Eingangstest Ableitungen (T2 Folie 28) |
+| Do 10.12. | Filz LGS komplett: Cramer, Gauß-Schema, Sonderfälle, Rang-Regel (Folie 10–29) |
+| Fr 11.12. | Beckötter Start: Eingangstest Ableitungen (T2 Folie 28) |
 | Sa 12.12. | Beckötter T2: Ableitungsregeln Produkt, Quotient, Kette (Folie 19–28, 39–47) |
 | Mo 14.12. | Beckötter T2: Kurvendiskussion (Folie 48–80) |
-| Mi 16.12. | Filz LGS: Sonderfälle, Rang-Regel (Folie 21–29) + Matrizen-Klausuraufgaben (Folie 86–88) |
+| Mi 16.12. | Filz: LGS-Wiederholung + Matrizen-Klausuraufgaben (Folie 86–88) |
 | Sa 19.12. | Beckötter T2: Extremwertprobleme Flächen (Weide, Rinne, Rechteck im Halbkreis, laut Mitschrift „Aufgabe aus der Klausur“) |
 | Mo 21.12. | Beckötter T2: Extremwertprobleme Körper, Punkt auf Graph |
 | Di 22.12. | Beckötter T1: Parabel, Polynome, Polynomdivision (Folie 23–53) |
