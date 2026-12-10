@@ -316,6 +316,6 @@ Ehrlich: Das sind 10 Beckötter-Themenblöcke in 3 Wochen. Das klappt nur mit de
 
 ## Lernstand Mathe (Stand Do 10.12.)
 
-- Filz LGS, Cramer: **fest** (2 Aufgaben hintereinander allein richtig).
-- Filz LGS, Gauß-Schema: **nicht fest**. Aufgabe 4 ist offen und wird später weitergerechnet. Stand: (2′) = 0 | 3 | −3 | −9 (Σ −9), (3′) = 0 | 2 | 3 | 4 (Σ 9). Es fehlen noch (3″) und das Rückwärtseinsetzen.
+- Filz LGS komplett (Cramer, Gauß-Schema, Sonderfälle, Rang-Regel): **nicht verstanden**, auf Mohameds Wunsch so markiert. Er schaut zuerst ein Erklärvideo, danach fangen wir LGS von vorne an. Die Cramer-Aufgaben 1 und 2 waren richtig.
+- Gauß-Schema: Aufgabe 4 ist offen und wird später weitergerechnet. Stand: (2′) = 0 | 3 | −3 | −9 (Σ −9), (3′) = 0 | 2 | 3 | 4 (Σ 9). Es fehlen noch (3″) und das Rückwärtseinsetzen.
 - Fehlerprotokoll Gauß: (1) Die Spalte cᵢ mit umrechnen. (2) Vorzeichen: −7 · (−3) = +21, erst die Klammer, dann addieren. (3) Beim Rückwärtseinsetzen kein Muster raten (1, 2, 3), sondern jeden Schritt rechnen.
