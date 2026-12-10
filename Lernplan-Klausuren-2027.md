@@ -342,3 +342,6 @@ Nächste Filz-Altklausur-Runde: Seite 29 (Klausur 28.01.2019, Laplace 4×4, Inve
 **Aufgabe 4 Inverse (Do 10.12.) erledigt, mit Hilfe → noch nicht fest.** A⁻¹ = (21 −10 −4 / −10 5 2 / −4 2 1), Probe 1. Zeile·1. Spalte = 1 ✅.
 - Stolperstellen: dachte, 3 Kofaktoren (1. Zeile) reichen → es braucht alle 9; C₁₂ ohne Minus geschrieben (10 statt −10); „transponieren“ unsicher; bei Falk-Probe das + zwischen den Produkten nicht verstanden (+(−20) = −20).
 - Gut: C₁₃, C₂₃, C₃₃ allein richtig. Symmetrie-Abkürzung (C symmetrisch, wenn A symmetrisch) gelernt.
+
+**Aufgabe 5 Rang (Do 10.12.) erledigt, mit Hilfe → noch nicht fest.** det B = 0 allein richtig; dachte zuerst „Rang 0“; 2×2-Unterdeterminante 5 statt −5 (Vorzeichen: 0·0 − (−5)(−1) = −5). Ergebnis Rg(B) = 2.
+Mini-Klausur Filz damit durch. Fest: Sarrus, Falk. Noch nicht fest: Laplace, Inverse, Rang, LGS.
