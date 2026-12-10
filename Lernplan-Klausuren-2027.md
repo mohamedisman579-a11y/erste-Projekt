@@ -7,7 +7,7 @@ Genaue Reihenfolge der Klausuren ist noch nicht bekannt. Darum soll bis **Fr 29.
 
 | Klausur | Inhalt | Format (soweit bekannt) |
 |---|---|---|
-| Ingenieurmathematik 1 | Teil Filz: Determinanten, Matrizen, Inverse, Gauß, Rang · Teil Beckötter: Ausklammern, Substitution, Gleichungen, Funktionen | noch prüfen (Stud.IP) |
+| Ingenieurmathematik 1 | **50 % Filz:** Determinanten, Matrizen, LGS (Cramer, Gauß, Rang), Vektorrechnung · **50 % Beckötter:** Teil 1 Funktionen (Funktionstypen, Polynomdivision, gebrochen-rational, Trigonometrie, Exp/Log, Umkehrfunktionen, Stetigkeit/Grenzwerte), Teil 2 Differenzialrechnung (Ableitungsregeln, h-Methode, L'Hospital, Kurvendiskussion, Extremwertprobleme) | K2, eine gemeinsame Klausur Filz + Beckötter (laut Beckötter-Skript Folie 6) |
 | Technische Mechanik / Statik 1 (Steppeler) | ca. 75 % der Punkte Schnittgrößen (Stützkräfte, N/V/M, Zustandslinien, M_max), dazu Lagesicherheit und Resultierende | 120 Min, 120 Punkte, 1 A4-Blatt beidseitig handschriftlich, Taschenrechner |
 | Baukonstruktion + Bauphysik 1 (Schäfers) | Einwirkungen/Lasten, Lastpfade, Bauteilaufbauten (Dach, Wand, Decke, Gründung), Wärme- und Feuchteschutz (U-Wert, Tauwasser) | K2, 120 Min, elektronisch (Vips), Zeichnungen auf Papier, 4 Seiten eigene Formelsammlung |
 | Baustoffkunde 1 (Marquardt) | Eigenschaften der Baustoffe, Beton (Ausgangsstoffe, w/z, Expositionsklassen, Mischungsentwurf), Mörtel, Brand | K2 laut Modulhandbuch (nicht im Volltext geprüft) |
@@ -74,7 +74,7 @@ Quellen u. a. (Studycheck- und Forenberichte nur als Suchausschnitt gesehen): FA
 1. Definitionen und Rechenregeln als Liste lernen (werden oft direkt gefragt).
 2. Determinante und Inverse täglich kurz (eine Aufgabe reicht).
 3. Alle Schritte hinschreiben; Probe immer (A · A⁻¹ = E; Lösung ins LGS einsetzen).
-4. Den Beckötter-Teil nicht vergessen: Er ist bisher kaum im Plan.
+4. Den Beckötter-Teil nicht vergessen: Er zählt 50 % der Mathe-Klausur (seit 10.12. mit Datum im Plan, siehe unten).
 
 **Baustoffkunde**
 1. Anki/Lernzettel nur für Fakten, Begriffe, Grenzwerte. Rechenaufgaben extra üben.
@@ -96,7 +96,7 @@ Quellen u. a. (Studycheck- und Forenberichte nur als Suchausschnitt gesehen): FA
 ### Ehrliche Lage
 
 - **Statik**: Laut deiner Notion-Auswertung bist du gut unterwegs, aber die Klausursysteme sind schwerer als dein jetziger Stand. Größter Punkteblock.
-- **Mathe**: Filz-Teil läuft, Beckötter-Teil fehlt bisher im Plan.
+- **Mathe**: Filz-Teil läuft (LGS seit ca. 03.12.). Beckötter-Vorlesung ist beendet; Teil 1 und Teil 2 sind Klausurstoff und seit 10.12. eingeplant.
 - **Baukonstruktion + Bauphysik**: **noch gar nicht angefangen.** Das ist dein größtes Risiko.
 - **Baustoffkunde**: Lernzettel fertig (97 Seiten; laut deinem Notion ca. 94 % bei einer Probeklausur mit dem Zettel), aber noch nicht gelernt. Einige Folien fehlen.
 
@@ -157,7 +157,7 @@ Darstellen/CAD: nur Pflichtabgaben, außerhalb dieses Budgets.
 
 **Phase A: Lücken schließen (Woche 1-2, bis So 20.12.)**
 - Statik: Schnittgrößen 8.1-8.4 sicher allein, dann Streckenlast (8.8-8.10). Aus der Fehlerliste (N in Bereich 2, M-Linie, gleiches x) täglich 1 Kontrollaufgabe.
-- Mathe: Inverse, Klausuraufgaben Matrizen (Folie 86-88). **Neu: Beckötter-Unterlagen sichten und Themenliste machen (1 Block).**
+- Mathe: Inverse, Filz LGS, Beckötter Kap. 6–8 (Ableitungen, Kurvendiskussion, Extremwertprobleme). Stand 10.12., Details im Nachtrag unten.
 - Bauko/Bauphysik: **Einstieg.** Vorlesungen 1-6 und Übung 3 durchgehen, pro Vorlesung 3 Fragen „Warum ist das so?“ selbst beantworten. Offene Fragen für Schäfers sammeln und in der letzten Vorlesung vor der Pause stellen.
 - Baustoffe: Lernzettel Kap. 1-3 (20 Min./Tag). Fehlende Folien besorgen.
 - Methode: neuer Aufgabentyp erst mit Lösungsbeispiel, dann allein. Jeder Block endet mit 10 Min. Abruf.
@@ -165,7 +165,7 @@ Darstellen/CAD: nur Pflichtabgaben, außerhalb dieses Budgets.
 **Phase B: Breite und Tiefe (Woche 3-4, Pause, bis So 03.01.)**
 Die meiste Zeit. Pro Pausentag 3 Blöcke in **drei verschiedenen Fächern** + Karten.
 - Statik: Dreieckslast (8.11/8.12), Kragarme (8.13), Rahmen/Knickträger (07 Rahmen 1-4), Lagesicherheit (04 Gabelstapler, Aufschwimmen), Resultierende mit Wirkungslinie.
-- Mathe: Beckötter-Teil komplett durcharbeiten; Filz-Teil nur noch gemischt wiederholen.
+- Mathe: Beckötter Teil 1 (Kap. 2–4) nach Überschriften durcharbeiten; Filz-Teil nur noch gemischt wiederholen.
 - Bauko/Bauphysik: U-Wert, Temperaturverlauf, Tauwasser; Lasten und Lastweg; Bauteilaufbauten zeichnen. 4-Seiten-Formelsammlung beginnen.
 - Baustoffe: Lernzettel weiter, Betonmischung rechnen.
 - **Ab jetzt pro Fach und Woche 1 Altklausur-Aufgabe unter Zeit** (Statik: 1 Punkt ≈ 1 Minute). Gemischte Aufgabensets für alles, was schon sitzt.
@@ -286,3 +286,29 @@ Wie in deinem Notion geplant: Mathe-Wiederholung (4×4-Determinante), dann **Inv
 **HAWK** (nur aus Suchtreffern, Seite war hier gesperrt): Modulhandbuch Bauingenieurwesen PO 2019 – https://www.hawk.de/sites/default/files/2020-01/a_2.3_mhb_ba_bauingenieurwesen_po19.pdf
 
 Bei Abweichungen gilt Stud.IP und was die Dozenten sagen.
+
+
+## Nachtrag 10.12.: Mathe neu verteilt (Beckötter = 50 % der Klausur)
+
+Quelle: Beckötter-Skript Teil 1, Folie 4 und 6 (gemeinsame K2 mit Filz, je 50 %). Die Beckötter-Vorlesung ist laut Mohamed beendet, Stoff = Skript Teil 1 und Teil 2.
+
+| Datum | Thema |
+|---|---|
+| Do 10.12. | Filz LGS: Cramer, Gauß-Schema (Folie 10–20) · Beckötter: Eingangstest Ableitungen (T2 Folie 28) |
+| Sa 12.12. | Beckötter T2: Ableitungsregeln Produkt, Quotient, Kette (Folie 19–28, 39–47) |
+| Mo 14.12. | Beckötter T2: Kurvendiskussion (Folie 48–80) |
+| Mi 16.12. | Filz LGS: Sonderfälle, Rang-Regel (Folie 21–29) + Matrizen-Klausuraufgaben (Folie 86–88) |
+| Sa 19.12. | Beckötter T2: Extremwertprobleme Flächen (Weide, Rinne, Rechteck im Halbkreis, laut Mitschrift „Aufgabe aus der Klausur“) |
+| Mo 21.12. | Beckötter T2: Extremwertprobleme Körper, Punkt auf Graph |
+| Di 22.12. | Beckötter T1: Parabel, Polynome, Polynomdivision (Folie 23–53) |
+| Mi 23.12. | Beckötter T1: gebrochen-rationale Funktionen (Folie 54–63) |
+| Sa 26.12. | Filz gemischt |
+| Mo 28.12. | Beckötter T1: Potenzen, Wurzeln, Betrag, Exp, Log, Gleichungen (Folie 64–107) |
+| Di 29.12. | Beckötter T1: Trigonometrie, Arcus, trigonometrische Gleichungen (Folie 71–95) |
+| Mi 30.12. | Beckötter T1: Umkehrfunktionen (Folie 108–123) |
+| Do 31.12. | Beckötter: Grenzwerte, Stetigkeit, Ränder (T1 Folie 124–148), h-Methode, L'Hospital (T2) |
+| ab 04.01. | Filz Vektorrechnung, sobald in der Vorlesung; danach Klausuraufgaben gemischt wie geplant |
+
+Gelernt wird nach Kapitel-Überschriften (Kap. 2–8): pro Kapitel die Kernmethode, dann Beckötters Übungsaufgaben aus dem Anhang, nicht jede Folie. Am Mi 06.01. werden alle Anhang-Übungsaufgaben (Teil 1 Folie 150–159, Teil 2 Übungsfolien) unter Zeit gerechnet.
+
+Ehrlich: Das sind 10 Beckötter-Themenblöcke in 3 Wochen. Das klappt nur mit der Tempo-Regel (2 Aufgaben hintereinander richtig, dann weiter). Was in Teil 1 schon aus der Schule sitzt, wird per Eingangstest übersprungen.
