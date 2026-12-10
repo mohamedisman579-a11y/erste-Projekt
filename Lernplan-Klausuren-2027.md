@@ -319,3 +319,22 @@ Ehrlich: Das sind 10 Beckötter-Themenblöcke in 3 Wochen. Das klappt nur mit de
 - Filz LGS komplett (Cramer, Gauß-Schema, Sonderfälle, Rang-Regel): **nicht verstanden**, auf Mohameds Wunsch so markiert. Er schaut zuerst ein Erklärvideo, danach fangen wir LGS von vorne an. Die Cramer-Aufgaben 1 und 2 waren richtig.
 - Gauß-Schema: Aufgabe 4 ist offen und wird später weitergerechnet. Stand: (2′) = 0 | 3 | −3 | −9 (Σ −9), (3′) = 0 | 2 | 3 | 4 (Σ 9). Es fehlen noch (3″) und das Rückwärtseinsetzen.
 - Fehlerprotokoll Gauß: (1) Die Spalte cᵢ mit umrechnen. (2) Vorzeichen: −7 · (−3) = +21, erst die Klammer, dann addieren. (3) Beim Rückwärtseinsetzen kein Muster raten (1, 2, 3), sondern jeden Schritt rechnen.
+
+### Mini-Klausur Filz (Do 10.12., Aufgaben aus Probeklausur AS 12.12.2019 und Aufgabenblatt)
+
+| Aufgabe | Ergebnis Mohamed | Richtig | Bewertung |
+|---|---|---|---|
+| 1 Sarrus | −28 | −28 | richtig |
+| 2 Laplace (3. Spalte) | 1046 | 122 | falsch: falsche Spalte (1. Zeile), Schachbrett-Vorzeichen fehlen, 2×2-Determinanten verrechnet (−147 statt −21, 100 statt 44) |
+| 3 Falk V·W | (11 17 / 3 37) | (11 17 / 3 37) | richtig |
+| 4 Inverse | det = 1, Rest fehlt | A⁻¹ = (21 −10 −4 / −10 5 2 / −4 2 1) | halb |
+| 5 Rang | nicht gelöst | 2 | offen |
+
+Stand Filz: Sarrus und Falk sitzen. Laplace, Inverse und Rang nacharbeiten.
+
+Fehlerprotokoll Determinanten:
+- Bei Laplace die verlangte Spalte oder Zeile nehmen, sonst 0 Punkte.
+- Schachbrett-Vorzeichen + − + mitschreiben.
+- 2×2-Determinante: links oben · rechts unten − rechts oben · links unten, jedes Produkt einzeln hinschreiben.
+
+Nächste Filz-Altklausur-Runde: Seite 29 (Klausur 28.01.2019, Laplace 4×4, Inverse), Seite 8 (Falk Aᵀ·B, Rang mit Unterdeterminanten, λ-Determinante), Seite 17 (Klausur 15.02.2023, Determinante mit a, b und Inverse) der PDF „Mathematik_Probeklausur_neu_1“.
