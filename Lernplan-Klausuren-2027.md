@@ -338,3 +338,7 @@ Fehlerprotokoll Determinanten:
 - 2×2-Determinante: links oben · rechts unten − rechts oben · links unten, jedes Produkt einzeln hinschreiben.
 
 Nächste Filz-Altklausur-Runde: Seite 29 (Klausur 28.01.2019, Laplace 4×4, Inverse), Seite 8 (Falk Aᵀ·B, Rang mit Unterdeterminanten, λ-Determinante), Seite 17 (Klausur 15.02.2023, Determinante mit a, b und Inverse) der PDF „Mathematik_Probeklausur_neu_1“.
+
+**Aufgabe 4 Inverse (Do 10.12.) erledigt, mit Hilfe → noch nicht fest.** A⁻¹ = (21 −10 −4 / −10 5 2 / −4 2 1), Probe 1. Zeile·1. Spalte = 1 ✅.
+- Stolperstellen: dachte, 3 Kofaktoren (1. Zeile) reichen → es braucht alle 9; C₁₂ ohne Minus geschrieben (10 statt −10); „transponieren“ unsicher; bei Falk-Probe das + zwischen den Produkten nicht verstanden (+(−20) = −20).
+- Gut: C₁₃, C₂₃, C₃₃ allein richtig. Symmetrie-Abkürzung (C symmetrisch, wenn A symmetrisch) gelernt.
