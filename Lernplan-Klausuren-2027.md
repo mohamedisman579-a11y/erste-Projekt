@@ -313,3 +313,9 @@ Quelle: Beckötter-Skript Teil 1, Folie 4 und 6 (gemeinsame K2 mit Filz, je 50 %
 Gelernt wird nach Kapitel-Überschriften (Kap. 2–8): pro Kapitel die Kernmethode, dann Beckötters Übungsaufgaben aus dem Anhang, nicht jede Folie. Am Mi 06.01. werden alle Anhang-Übungsaufgaben (Teil 1 Folie 150–159, Teil 2 Übungsfolien) unter Zeit gerechnet.
 
 Ehrlich: Das sind 10 Beckötter-Themenblöcke in 3 Wochen. Das klappt nur mit der Tempo-Regel (2 Aufgaben hintereinander richtig, dann weiter). Was in Teil 1 schon aus der Schule sitzt, wird per Eingangstest übersprungen.
+
+## Lernstand Mathe (Stand Do 10.12.)
+
+- Filz LGS, Cramer: **fest** (2 Aufgaben hintereinander allein richtig).
+- Filz LGS, Gauß-Schema: **nicht fest**. Aufgabe 4 ist offen und wird später weitergerechnet. Stand: (2′) = 0 | 3 | −3 | −9 (Σ −9), (3′) = 0 | 2 | 3 | 4 (Σ 9). Es fehlen noch (3″) und das Rückwärtseinsetzen.
+- Fehlerprotokoll Gauß: (1) Die Spalte cᵢ mit umrechnen. (2) Vorzeichen: −7 · (−3) = +21, erst die Klammer, dann addieren. (3) Beim Rückwärtseinsetzen kein Muster raten (1, 2, 3), sondern jeden Schritt rechnen.
