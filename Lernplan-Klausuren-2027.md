@@ -345,3 +345,6 @@ Nächste Filz-Altklausur-Runde: Seite 29 (Klausur 28.01.2019, Laplace 4×4, Inve
 
 **Aufgabe 5 Rang (Do 10.12.) erledigt, mit Hilfe → noch nicht fest.** det B = 0 allein richtig; dachte zuerst „Rang 0“; 2×2-Unterdeterminante 5 statt −5 (Vorzeichen: 0·0 − (−5)(−1) = −5). Ergebnis Rg(B) = 2.
 Mini-Klausur Filz damit durch. Fest: Sarrus, Falk. Noch nicht fest: Laplace, Inverse, Rang, LGS.
+
+**Laplace-Wiederholung (Do 10.12.) → Laplace FEST ✅.** L1 3×3 (det 36) mit Hilfe (falsche Zeile gestrichen); L2 4×4 (det 9) allein richtig; L3 4×4 mit Vorzeichen − (det −46) allein richtig.
+Stand Filz jetzt: fest = Sarrus, Falk, Laplace. Noch nicht fest = Inverse, Rang, LGS.
