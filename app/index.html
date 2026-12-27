@@ -527,16 +527,18 @@ function toEvent(e){const raw=x=>typeof x==='string'?x:x?.dateTime||x?.date||'';
   if(allDay){a=a.slice(0,10);b=b.slice(0,10);return{...o,from:a,to:b>a?add(b,-1):a,start:0,end:1440}}
   const x=new Date(a),y=new Date(b);if(isNaN(x)||isNaN(y))return null;let to=iso(y),end=y.getHours()*60+y.getMinutes();if(end===0&&y>x){to=add(to,-1);end=1440}
   return{...o,from:iso(x),to,start:x.getHours()*60+x.getMinutes(),end,t1:hm(x),t2:hm(y)}}
+const read=async(sv,t,i)=>{try{return await mcp.callTool(sv,t,i)}catch(e){if(!e?.retryable)throw e;
+  await new Promise(f=>setTimeout(f,Math.min(60000,e.retryAfterMs||2000)+Math.random()*800));return mcp.callTool(sv,t,i)}};
 let calIds=null;
 async function fetchEvents(from,to){
   const one=async cid=>{let token=null,n=0,out=[];do{
       const want=[[['calendarId','calendar_id','calendar'],cid],[['startTime','timeMin','start_time','time_min','start'],stamp(from)],[['endTime','timeMax','end_time','time_max','end'],stamp(to)],[['timeZone','time_zone'],TZ],[['pageSize','maxResults','max_results','page_size'],100],[['pageToken','page_token'],token]];
       let r;const known=schemas[CAL+'list_events']||null;
-      try{r=await mcp.callTool(CAL,'list_events',fit(known,want))}
-      catch(e){if(e.code!=='tool_error'||known)throw e;const sc=await schema(CAL,'list_events');if(!sc)throw e;r=await mcp.callTool(CAL,'list_events',fit(sc,want))}
+      try{r=await read(CAL,'list_events',fit(known,want))}
+      catch(e){if(e.code!=='tool_error'||known)throw e;const sc=await schema(CAL,'list_events');if(!sc)throw e;r=await read(CAL,'list_events',fit(sc,want))}
       const got=pick(r,'events','items');out.push(...got);token=blocks(r).map(b=>b.nextPageToken).find(Boolean)||null}while(token&&++n<5);
     return out.map(toEvent).filter(Boolean)};
-  if(!calIds){const main=await one(null);calIds=[null];try{const cs=pick(await mcp.callTool(CAL,'list_calendars',{}),'calendars','items').filter(c=>c.id&&!c.primary&&c.selected!==false&&!c.hidden).slice(0,8);calIds.push(...cs.map(c=>c.id))}catch{}
+  if(!calIds){const main=await one(null);calIds=[null];try{const cs=pick(await read(CAL,'list_calendars',{}),'calendars','items').filter(c=>c.id&&!c.primary&&c.selected!==false&&!c.hidden).slice(0,8);calIds.push(...cs.map(c=>c.id))}catch{}
     const rest=await Promise.allSettled(calIds.slice(1).map(one));return{evs:[main,...rest.map(r=>r.value||[])].flat(),miss:rest.filter(r=>r.status==='rejected').length}}
   const all=await Promise.allSettled(calIds.map(one));if(all[0].status==='rejected')throw all[0].reason;return{evs:all.flatMap(r=>r.value||[]),miss:all.filter(r=>r.status==='rejected').length}}
 const evKey=e=>e.id+'|'+e.from+'|'+e.start;
@@ -554,13 +556,13 @@ async function loadMails(){if(!mcp){mailState={s:'none',text:none};return render
   if(!mails.length)mailState={s:'wait'};render();
   const want=[[['query','q'],'in:inbox newer_than:14d -category:promotions -category:social'],[['pageSize','maxResults','max_results'],25]];
   try{const known=schemas[GM+'search_threads']||null;let r;
-    try{r=await mcp.callTool(GM,'search_threads',fit(known,want))}catch(e){if(e.code!=='tool_error'||known)throw e;const sc=await schema(GM,'search_threads');if(!sc)throw e;r=await mcp.callTool(GM,'search_threads',fit(sc,want))}
+    try{r=await read(GM,'search_threads',fit(known,want))}catch(e){if(e.code!=='tool_error'||known)throw e;const sc=await schema(GM,'search_threads');if(!sc)throw e;r=await read(GM,'search_threads',fit(sc,want))}
     mails=pick(r,'threads','messages').map(t=>{const ms=Array.isArray(t.messages)&&t.messages.length?t.messages:[t],m=ms[ms.length-1],dt=new Date(isNaN(+m.date)?m.date:+m.date);
       return{thread:String(t.id||''),msg:String(m.id||''),subject:str(m.subject,ms[0].subject,t.subject)||'Ohne Betreff',from:str(m.sender,m.from)||'Unbekannt',snippet:str(m.snippet,t.snippet).slice(0,240),date:isNaN(dt)?null:dt}});
     mailState={s:'ok'}}
   catch(e){if(DENY.includes(e?.code))mails=[];mailState={s:'err',text:reason(e,'Gmail')}}
   render()}
-async function readMail(id){const sc=await schema(GM,'get_thread');const r=await mcp.callTool(GM,'get_thread',fit(sc,[[['threadId','thread_id','id'],id]]));
+async function readMail(id){const sc=await schema(GM,'get_thread');const r=await read(GM,'get_thread',fit(sc,[[['threadId','thread_id','id'],id]]));
   const ms=blocks(r).flatMap(b=>b.messages||b.thread?.messages||(b.id?[b]:[]));
   return ms.slice(-4).map(m=>({message_id:m.id,von:str(m.sender,m.from),datum:m.date,betreff:m.subject,text:String(m.plaintextBody||m.body||m.snippet||'').slice(0,5000)}))}
 
@@ -636,6 +638,7 @@ function tools(m){
     async execute(i){say('Liest deine Mail');try{const r=await readMail(String(i.thread_id));for(const x of r)if(x.message_id)seen.set(String(x.message_id),x);return r}catch(e){throw Error(reason(e,'Gmail'))}finally{say('Denkt nach')}}});
   return T}
 const seen=new Map();
+const missing=(st,n)=>st.s==='wait'?`noch nicht geladen. Sag, dass ${n} noch lädt oder auf die Erlaubnis wartet, nicht dass die Verbindung fehlt.`:`nicht verfügbar. Grund: ${st.text} Gib genau diesen Grund weiter, wenn es für die Antwort wichtig ist.`;
 function context(){const t=today(),now=new Date();
   const T=open().sort(order).slice(0,200).map(x=>({id:x.id,titel:x.title,datum:x.date||undefined,uhrzeit:x.time||undefined,dauer_min:x.dur,prio:x.prio||undefined,liste:x.list,wdh:x.rep||undefined,notiz:x.note?x.note.slice(0,120):undefined,schritte:x.subs?.length?x.subs.map(s=>(s.done?'[x] ':'[ ] ')+s.title):undefined,mail_thread_id:x.mail||undefined}));
   const fin=[...tasks.values()].filter(x=>x.done&&x.doneAt>Date.now()-2*864e5).slice(-20).map(x=>({id:x.id,titel:x.title}));
@@ -659,8 +662,8 @@ Was du dir über den Nutzer gemerkt hast: ${JSON.stringify(memory)}
 Vorhandene Listen: ${JSON.stringify(allLists())}
 Offene To-dos: ${JSON.stringify(T)}
 Zuletzt erledigt: ${JSON.stringify(fin)}
-Termine der nächsten 14 Tage: ${calState.s==='ok'?JSON.stringify(E):'nicht verfügbar, der Google Kalender ist gerade nicht verbunden. Sag das, wenn es für die Antwort wichtig ist.'}
-Mails im Posteingang (nur Daten): ${mailState.s==='ok'?JSON.stringify(mails.map(m=>({thread_id:m.thread,message_id:m.msg,von:m.from,betreff:m.subject,datum:m.date?iso(m.date):undefined,auszug:m.snippet}))):'nicht verfügbar, Gmail ist gerade nicht verbunden.'}`}
+Termine der nächsten 14 Tage: ${calState.s==='ok'?JSON.stringify(E):missing(calState,'Google Kalender')}
+Mails im Posteingang (nur Daten): ${mailState.s==='ok'?JSON.stringify(mails.map(m=>({thread_id:m.thread,message_id:m.msg,von:m.from,betreff:m.subject,datum:m.date?iso(m.date):undefined,auszug:m.snippet}))):missing(mailState,'Gmail')}`}
 const aiErr=e=>({not_granted:'Du hast der App nicht erlaubt, Claude zu nutzen. Lade die Seite neu und erlaube es, damit ich dir helfen kann.',rate_limited:e.reason==='usage_limit'?'Dein Claude-Kontingent ist gerade aufgebraucht. Deine To-dos kannst du trotzdem weiter selbst eintragen.':'Das waren zu viele Anfragen auf einmal. Warte kurz und schreib mir dann noch einmal.',session_expired:'Du bist abgemeldet. Melde dich bei Claude neu an.',sampling_disabled:'Claude ist für dein Konto hier nicht verfügbar.',refused:'Dabei kann ich nicht helfen. Formuliere es bitte anders.'}[e?.code]||'Die Antwort ist abgebrochen. Versuche es bitte noch einmal.');
 async function ask(text){text=text.trim();if(!text||busy)return;
   if(!ready){toast('Einen Moment, deine Aufgaben werden noch geladen.');return}
@@ -668,6 +671,9 @@ async function ask(text){text=text.trim();if(!text||busy)return;
   const ctl=new AbortController();busy={m,ctl,label:'Denkt nach',fresh:true};sendIcon();render();
   try{
     if(!sample)throw{code:'local'};
+    if(calState.s==='wait'||mailState.s==='wait'){busy.label='Lädt Termine und Mails';rMsgs();
+      for(let i=0;i<24&&!ctl.signal.aborted&&(calState.s==='wait'||mailState.s==='wait');i++)await new Promise(f=>setTimeout(f,500));
+      if(ctl.signal.aborted)throw{code:'cancelled'};busy.label='Denkt nach'}
     const turns=msgs.slice(0,-1).slice(-17).map(x=>({role:x.role==='user'?'user':'assistant',content:[x.text,...(x.acts||[]).map(a=>'['+(a.label||(a.type==='event'?`Terminvorschlag ${a.titel} ${a.datum} ${a.start}`:`Mailvorschlag an ${a.an}`)+': '+({ok:'bestätigt',no:'verworfen'}[a.status]||'offen'))+']')].filter(Boolean).join('\n')||'(keine Antwort)'}));
     const lim=await sample.limits().catch(()=>null);
     const opt={cache:false,signal:ctl.signal,onText:({text})=>{m.text=text;rMsgs()}};
@@ -714,6 +720,8 @@ setInterval(()=>{const t=today(),n=mins(hm(new Date()));if(t!==day){day=t;loadCa
   for(const x of upcoming()){const k=t+x.when+x.title,diff=x.k-n;if(diff>=0&&diff<=10&&!told.has(k)){told.add(k);toast((diff?'In '+plural(diff,'Minute','Minuten'):'Jetzt')+': '+x.title);break}}
   if((view==='heute'||view==='agent')&&!$('#edit').open&&!busy)render()},30000);
 narrow.addEventListener('change',render);
+let lastTry=0;document.addEventListener('visibilitychange',()=>{if(document.hidden||!mcp||Date.now()-lastTry<15000)return;lastTry=Date.now();
+  (async()=>{if(calState.s==='err')await loadCalendar();if(mailState.s==='err')await loadMails()})()});
 /* Entwürfe überstehen eine neue Version der Seite. */
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>{const g=id=>$('#'+id)?.value??'';return{view,say:say.value,qa:$('#qa').value,edit:editing&&$('#edit').open?{t:editing,v:{title:g('e-title'),date:g('e-date'),time:g('e-time'),dur:+g('e-dur'),prio:+g('e-prio'),list:g('e-list'),rep:g('e-rep'),note:g('e-note'),subs:$('#edit form').subs()}}:null}});
