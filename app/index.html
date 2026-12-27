@@ -280,11 +280,17 @@ async function write(rel){
 let saveWarn=false;
 addEventListener('online',()=>{for(const[rel,q]of queue)if(q.wait){clearTimeout(q.wait);q.wait=null;write(rel)}});
 const clean=o=>JSON.parse(JSON.stringify(o));
-function put(t,keep){t=clean(t);const o=tasks.get(t.id);if(!keep&&o&&o.date!==t.date)t.dom=0;tasks.set(t.id,t);persist(t.id,t)}
+function put(t,keep){t=clean(t);const o=tasks.get(t.id);if(!keep&&o&&(o.date!==t.date||o.rep!==t.rep))t.dom=0;tasks.set(t.id,t);persist(t.id,t)}
 function drop(id){tasks.delete(id);persist(id,null)}
 function restore(before){for(const[id,t]of before)t?put(t,true):drop(id);render()}
 let chatOk=false,memOk=false;
 function saveChat(){if(!chatOk)return;const n=msgs.length;persist('lists/chat/current',clean({messages:msgs.slice(-40).map(m=>msgs.indexOf(m)>=n-8?m:{...m,acts:(m.acts||[]).map(a=>({...a,before:undefined}))})}))}
+/* Nimmt nur zurück, was der Agent geändert hat. Spätere eigene Änderungen bleiben. */
+function undoAgent(list){const now=new Map(),same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+  for(const[id,b,a]of list){const c=tasks.get(id)||null;now.set(id,c);
+    if(!b){if(c)drop(id)}else if(!a){if(!c)put(b,true)}
+    else if(c){const n={...c};for(const k of new Set([...Object.keys(b),...Object.keys(a)]))if(!same(b[k],a[k])&&same(c[k],a[k]))n[k]=b[k];put(n,true)}}
+  render();toast('Rückgängig gemacht',()=>restore(now))}
 function saveMemory(){persist('lists/profil/ich',{memory})}
 function warn(t){$('#warn span').textContent=t;$('#warn').hidden=false}
 $('#warn button').onclick=()=>$('#warn').hidden=true;
@@ -303,11 +309,11 @@ function setDone(t,done,before=new Map()){
   if(!before.has(t.id))before.set(t.id,t);
   put({...t,done,doneAt:done?Date.now():null});
   if(t.rep){
-    const dom=t.dom||D(t.date||today()).getDate(),root=t.id.split('_')[0];
+    const dom=t.rep==='monatlich'?t.dom||D(t.date||today()).getDate():0,root=t.id.split('_')[0];
     let d=nextDate(t.date||today(),t.rep,dom);if(done)while(d<today())d=nextDate(d,t.rep,dom);
     let id=done?root+'_'+d:t.nextId;
     if(done&&tasks.has(id)&&(id===t.id||tasks.get(id).done))id+='_'+uid();
-    if(done&&!tasks.has(id)){if(!before.has(id))before.set(id,null);
+    if(done&&!tasks.has(id)&&!(t.nextId&&t.nextId!==t.id&&tasks.has(t.nextId))){if(!before.has(id))before.set(id,null);
       put({...t,id,date:d,dom,done:false,doneAt:null,nextId:'',created:Date.now(),subs:(t.subs||[]).map(s=>({...s,done:false}))});
       put({...tasks.get(t.id),nextId:id})}
     else if(!done&&id&&tasks.has(id)&&!tasks.get(id).done){before.set(id,tasks.get(id));drop(id)}
@@ -320,7 +326,7 @@ function parse(s){const o={},t=today(),E='(?=[\\s,;.!?]|$)',H='([01]?\\d|2[0-3])
   const take=(re,f)=>{s=s.replace(new RegExp('(^|[\\s,;])'+re+E,'iu'),(all,a,...m)=>f(...m)===false?all:a.trim()+' ')};
   const day=(y,m,d)=>{const c=y+'-'+p2(m)+'-'+p2(d);return okDate(c)?c:null};
   const date=(d,m,y)=>{let c=y?day(y.length===2?'20'+y:y,m,d):null;if(!y){const Y=+t.slice(0,4);c=day(Y,m,d);if(!c||c<t)c=day(Y+1,m,d)}if(!c)return false;o.date=c};
-  const span=(a,am,b,bm)=>{const x=+a*60+(+am||0),y=+b*60+(+bm||0);if(y<=x)return false;o.time=fmin(x);o.dur=y-x};
+  const span=(a,am,b,bm)=>{const x=+a*60+(+am||0);let y=+b*60+(+bm||0);if(y<x)y+=1440;if(y===x||y-x>720)return false;o.time=fmin(x);o.dur=y-x};
   s=s.replace(/(^|\s)#([\p{L}\d_-]+)/u,(_,a,x)=>{o.list=x;return' '});
   s=s.replace(/(^|\s)!(hoch|mittel|niedrig|!!|!)?(?=\s|$)/i,(_,a,x)=>{o.prio={hoch:3,'!!':3,mittel:2,'!':2,niedrig:1}[(x||'!').toLowerCase()];return' '});
   take('(?:jeden|jede)\\s+('+WDAY.join('|')+')',x=>{o.rep='woechentlich';o.date=add(t,(WDAY.indexOf(x.toLowerCase())-D(t).getDay()+7)%7)});
@@ -329,10 +335,11 @@ function parse(s){const o={},t=today(),E='(?=[\\s,;.!?]|$)',H='([01]?\\d|2[0-3])
   take('(?:von\\s+)?'+H+'(?:[:.]'+M+')?(?:\\s*uhr)?\\s*(?:bis|-|–)\\s*'+H+'(?:[:.]'+M+')?\\s*uhr',span);
   if(!o.time)take('(?:von\\s+)?'+H+':'+M+'\\s*(?:bis|-|–)\\s*'+H+':'+M,span);
   const time=(x,m)=>{if(o.time)return false;o.time=p2(x)+':'+(m||'00')};
-  take('(?:um\\s+)?'+H+'\\s*uhr\\s+'+M,time);take('(?:um\\s+)?'+H+'(?:[:.]'+M+')?\\s*uhr',time);
-  take('(?:um\\s+)?'+H+':'+M,time);take('um\\s+'+H+'(?:[.]'+M+')?',time);
+  const V='(?:(?:um|bis|ab|gegen)\\s+)?';take(V+H+'\\s*uhr\\s+'+M,time);take(V+H+'(?:[:.]'+M+')?\\s*uhr',time);
+  take(V+H+':'+M,time);take('um\\s+'+H+'(?:[.]'+M+')?(?!\\s*(?:euro|eur|€|cent|prozent|%|kilo|kg|gramm|km|meter|cm|minuten|min|stunden|tage|wochen|monate|jahre|punkte|seiten|stück|liter|grad|[.,]\\d))',time);
   take('(?:am\\s+|bis\\s+|für\\s+)?(?:den\\s+|zum\\s+)?(\\d{1,2})\\.\\s*('+MON.join('|')+')(?:\\s+(\\d{4}))?',(d,m,y)=>date(d,MON.indexOf(m.toLowerCase())+1,y));
   if(!o.date)s=s.replace(/(^|[\s,;])(?:am\s+|bis\s+|für\s+)?(?:den\s+|zum\s+)?(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?(?=[\s,;!?]|$)/i,(all,a,d,m,y)=>date(d,m,y)===false?all:a.trim()+' ');
+  if(o.date){const w=WDAY[D(o.date).getDay()];s=s.replace(new RegExp('(^|\\s)(?:(?:am|für|bis)\\s+)?'+w+'(?=[\\s,;.]|$)','i'),' ')}
   if(!o.date)s=s.replace(/(^|[\s,;])(?:für\s+|bis\s+)?(heute|übermorgen|morgen)(?=[\s,;.!?]|$)/giu,(all,a,x,at,str)=>{if(o.date||/guten$/i.test(str.slice(0,at)))return all;o.date=add(t,{heute:0,morgen:1,'übermorgen':2}[x.toLowerCase()]);return a.trim()+' '});
   if(!o.date)take('(?:am\\s+|für\\s+|bis\\s+)?(?:diesen\\s+|nächsten\\s+)?('+WDAY.join('|')+')',x=>{o.date=add(t,((WDAY.indexOf(x.toLowerCase())-D(t).getDay()+7)%7)||7)});
   if((o.time||o.rep)&&!o.date){o.date=t;if(o.rep==='werktags')while([0,6].includes(D(o.date).getDay()))o.date=add(o.date,1)}
@@ -513,8 +520,7 @@ function fit(sc,want){const p=sc?.properties,o={};for(const[names,val]of want){i
 const blocks=r=>{const out=[];if(r.payload&&typeof r.payload==='object')out.push(r.payload);else for(const c of r.content||[])if(c.type==='text')try{out.push(JSON.parse(c.text))}catch{}
   if(r.payload&&!r.structuredContent&&(r.content||[]).filter(c=>c.type==='text').length>1){out.length=0;for(const c of r.content)if(c.type==='text')try{out.push(JSON.parse(c.text))}catch{}}return out};
 const pick=(r,...keys)=>blocks(r).flatMap(b=>Array.isArray(b)?b:(keys.map(k=>b[k]).find(Array.isArray)||(b.id?[b]:[])));
-const offset=d=>{const m=-d.getTimezoneOffset();return(m<0?'-':'+')+p2(Math.floor(Math.abs(m)/60))+':'+p2(Math.abs(m)%60)};
-const stamp=(date,time='00:00')=>{const x=new Date(date+'T'+time+':00');return date+'T'+time+':00'+offset(x)};
+const stamp=(date,time='00:00')=>date+'T'+time+':00';
 function toEvent(e){const raw=x=>typeof x==='string'?x:x?.dateTime||x?.date||'';let a=raw(e.start??e.startTime),b=raw(e.end??e.endTime)||a;
   if(!a||e.status==='cancelled')return null;const allDay=e.allDay===true||e.isAllDay===true||/^\d{4}-\d\d-\d\d$/.test(a);
   const o={id:String(e.id||a+e.summary),title:String(e.summary||e.title||'Ohne Titel'),place:String(e.location||''),link:String(e.htmlLink||''),allDay};
@@ -574,7 +580,7 @@ function rMsgs(){const box=$('#msgs'),log=$('#log'),near=log.scrollHeight-log.sc
   if(msgs.length)box.append(h('button',{type:'button',class:'btn',style:'background:none;text-decoration:underline;margin-top:14px;padding:0',disabled:!!busy,onclick(){const old=msgs;msgs=[];saveChat();render();toast('Gespräch geleert',()=>{msgs=old;saveChat();render()})}},'Neues Gespräch'));
   if(near||busy?.fresh){log.scrollTop=log.scrollHeight;if(busy)busy.fresh=false}}
 function card(m,a){
-  if(a.type==='tasks')return h('div',{class:'act slim'},h('span',{},a.label),a.before?h('button',{class:'btn',type:'button',onclick(){const b=new Map(a.before);a.before=null;a.label+=' (rückgängig gemacht)';restore(b);saveChat()}},'Rückgängig'):h('span',{}));
+  if(a.type==='tasks')return h('div',{class:'act slim'},h('span',{},a.label),a.before?h('button',{class:'btn',type:'button',onclick(){const b=a.before;a.before=null;a.label+=' (rückgängig gemacht)';undoAgent(b);saveChat()}},'Rückgängig'):h('span',{}));
   if(a.type==='info')return h('div',{class:'act slim'},h('span',{},a.label),h('span',{}));
   const set=(s,err)=>{a.status=s;a.err=err||'';saveChat();document.activeElement?.blur?.();render()};
   const status={ok:a.type==='event'?'Im Google Kalender eingetragen.':'Gesendet.',no:'Verworfen.',run:'Wird ausgeführt.',unk:'Unklar, ob es geklappt hat. Schau in '+(a.type==='event'?'Google Kalender':'Gmail')+' nach, bevor du es noch einmal versuchst.'}[a.status];
@@ -603,16 +609,16 @@ function patch(a){const o={};a=a&&typeof a==='object'?a:{};if(txt(a.titel))o.tit
   if(txt(a.liste))o.list=txt(a.liste).slice(0,40);if(typeof a.notiz==='string')o.note=a.notiz.slice(0,4000);
   if(Array.isArray(a.schritte))o.subs=a.schritte.map(txt).filter(Boolean).slice(0,30).map(s=>({title:s.replace(/^\[[x ]\]\s*/i,''),done:/^\[x\]/i.test(s)}));if(typeof a.wiederholung==='string'&&Object.hasOwn(REP,a.wiederholung))o.rep=a.wiederholung;if(txt(a.mail_thread_id))o.mail=txt(a.mail_thread_id);return o}
 function tools(m){
-  const act=(label,before)=>{const id=uid();m.acts.push({type:'tasks',id,label,before:[...before]});render()};
+  const act=(label,before)=>{const id=uid();m.acts.push({type:'tasks',id,label,before:[...before].map(([k,b])=>[k,b,tasks.get(k)||null])});render()};
   const say=l=>{if(busy){busy.label=l;rMsgs()}};
   const guard=(c)=>{if(c.signal.aborted)throw Error('Abgebrochen')};
   const obj=(properties,required)=>({type:'object',properties,required});
   const T=[
   {name:'todos_anlegen',description:'Legt ein oder mehrere To-dos sofort an. Gibt die neuen ids zurück.',inputSchema:obj({todos:{type:'array',items:obj(FIELDS,['titel'])}},['todos']),
-    execute(i,c){guard(c);const xs=(Array.isArray(i.todos)?i.todos:[]).slice(0,40).map(a=>newTask(patch(a))).filter(t=>t.title);if(!xs.length)throw Error('Kein Titel');
+    execute(i,c){guard(c);const xs=(Array.isArray(i.todos)?i.todos:[]).filter(a=>a&&typeof a==='object').slice(0,40).map(a=>newTask(patch(a))).filter(t=>t.title);if(!xs.length)throw Error('Kein Titel');
       const b=new Map();for(const t of xs){if((t.time||t.rep)&&!t.date)t.date=today();b.set(t.id,null);put(t)}act(xs.length===1?'Angelegt: '+xs[0].title:xs.length+' To-dos angelegt',b);return xs.map(t=>({id:t.id,titel:t.title}))}},
   {name:'todos_aendern',description:'Ändert vorhandene To-dos sofort: Datum, Uhrzeit, Priorität, Liste usw. oder erledigt=true/false. Nur Felder angeben, die sich ändern.',inputSchema:obj({aenderungen:{type:'array',items:obj({id:{type:'string'},erledigt:{type:'boolean'},...FIELDS},['id'])}},['aenderungen']),
-    execute(i,c){guard(c);const b=new Map(),miss=[];const ps=(Array.isArray(i.aenderungen)?i.aenderungen:[]).slice(0,60).map(a=>[a,patch(a)]);
+    execute(i,c){guard(c);const b=new Map(),miss=[];const ps=(Array.isArray(i.aenderungen)?i.aenderungen:[]).filter(a=>a&&typeof a==='object').slice(0,60).map(a=>[a,patch(a)]);
       for(const[a,p]of ps){const t=tasks.get(String(a.id));if(!t){miss.push(a.id);continue}if(!b.has(t.id))b.set(t.id,t);const n={...t,...p};if(p.subs)n.subs=p.subs.map(s=>({...s,done:s.done||(t.subs||[]).some(x=>x.done&&x.title===s.title)}));if((n.time||n.rep)&&!n.date)n.date=today();put(n);if(typeof a.erledigt==='boolean'&&a.erledigt!==t.done)setDone(tasks.get(t.id),a.erledigt,b)}
       const n=ps.length-miss.length;if(n){const one=n===1&&tasks.get(String(ps.find(([a])=>tasks.has(String(a.id)))[0].id));act(one?(one.done?'Erledigt: ':'Geändert: ')+one.title:n+' To-dos geändert',b)}return{geaendert:n,nicht_gefunden:miss}}},
   {name:'todos_loeschen',description:'Löscht To-dos. Nur wenn der Nutzer das ausdrücklich will. Zum Abhaken stattdessen todos_aendern mit erledigt=true.',inputSchema:obj({ids:{type:'array',items:{type:'string'}}},['ids']),
@@ -683,15 +689,15 @@ async function startDb(){const[d,u]=await Promise.all([use('db'),use('user')]);l
   if(!d||!id){ready=true;warn('Hier wird nichts gespeichert. Öffne die App auf claude.ai oder in der Claude-App, damit deine Aufgaben bleiben.');return render()}
   uidMe=id;
   const slow=setTimeout(()=>{if(!ready)warn('Deine Aufgaben laden ungewöhnlich lange. Prüfe deine Internetverbindung.')},10000);
-  const bad=()=>{clearTimeout(slow);warn('Deine Aufgaben konnten nicht geladen werden. Lade die Seite neu.')};
   const got={t:false,c:false,m:false};
   const step=k=>{got[k]=true;if(ready||!got.t||!got.c||!got.m)return;clearTimeout(slow);db=d;ready=true;$('#warn').hidden=true;
-    for(const[rel,v]of early){if(v)tasks.set(rel,v);persist(rel,v)}early.clear();render()};
+    for(const[rel,v]of early){if(v&&!rel.includes('/'))tasks.set(rel,v);persist(rel,v)}early.clear();render()};
   const fresh=s=>!(s.metadata?.fromCache&&(s.docs?!s.docs.length:!s.exists));
-  d.collection(base()).onSnapshot(s=>{
+  let failed=false;const subTasks=()=>d.collection(base()).onSnapshot(s=>{if(failed){failed=false;$('#warn').hidden=true}
     const n=new Map();for(const x of s.docs){const v=x.data();if(v&&typeof v.title==='string')n.set(x.id,{...v,id:x.id})}
     for(const k of[...queue.keys(),...early.keys()])if(!k.includes('/'))tasks.has(k)?n.set(k,tasks.get(k)):n.delete(k);
-    tasks=n;if(fresh(s))step('t');render()},bad);
+    tasks=n;if(fresh(s))step('t');render()},()=>{clearTimeout(slow);failed=true;warn('Deine Aufgaben konnten nicht geladen werden. Lass die App offen, sie versucht es weiter.');setTimeout(subTasks,8000)});
+  subTasks();
   d.doc(base()+'/lists/chat/current').onSnapshot(s=>{if(!fresh(s))return;
     if(s.exists&&!busy&&!queue.has('lists/chat/current')){const v=clean(s.data().messages||[]);
       for(const m of v)for(const a of m.acts||[])if(a.status==='run')a.status='unk';
