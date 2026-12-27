@@ -179,6 +179,7 @@ nav button{flex:1;flex-direction:column;gap:2px;justify-content:center;padding:5
 @media(max-width:860px){.mon .es{width:auto}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.dots::after{content:"..."}}
 </style>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 </head>
 <body>
 <div id="app">
@@ -187,7 +188,7 @@ nav button{flex:1;flex-direction:column;gap:2px;justify-content:center;padding:5
   <section class="view" id="v-agent">
     <div id="talk">
       <div id="log" aria-live="polite">
-        <div id="hello"><h1></h1><p></p><div id="next"></div></div>
+        <div id="hello"><h1></h1><p></p><div id="next"></div><button type="button" class="btn" id="inst" style="margin-top:18px" hidden></button></div>
         <div id="msgs"></div>
       </div>
       <div id="ask">
@@ -670,6 +671,8 @@ async function ask(text){text=text.trim();if(!text||busy)return;
   const m={role:'bot',text:'',acts:[],id:uid()};msgs.push({role:'user',text,id:uid()},m);
   const ctl=new AbortController();busy={m,ctl,label:'Denkt nach',fresh:true};sendIcon();render();
   try{
+    if(!sample)await Promise.race([sampleReady,new Promise(f=>ctl.signal.addEventListener('abort',f))]);
+    if(ctl.signal.aborted)throw{code:'cancelled'};
     if(!sample)throw{code:'local'};
     if(calState.s==='wait'||mailState.s==='wait'){busy.label='Lädt Termine und Mails';rMsgs();
       for(let i=0;i<24&&!ctl.signal.aborted&&(calState.s==='wait'||mailState.s==='wait');i++)await new Promise(f=>setTimeout(f,500));
@@ -714,10 +717,23 @@ async function startMic(){const d=await use('dictation'),b=$('#mic');if(!d)retur
   d.onPartial(({text})=>{if(on){say.value=(fixed+' '+text).trim();grow()}});d.onFinal(({text})=>{fixed=(fixed+' '+text).trim();say.value=fixed;grow()});
   d.onState(({state})=>{on=state==='listening';b.classList.toggle('p',on);b.setAttribute('aria-label',on?'Diktat beenden':'Diktieren')});
   b.onclick=()=>{if(on){d.stop();return}fixed=say.value;d.start().catch(e=>{if(e?.code==='not_granted')b.hidden=true})}}
+/* Als Programm auf dem Computer: Installieren, Symbol, Benachrichtigungen. */
+let notify=null;
+async function startDesktop(){const d=await use('desktop'),b=$('#inst');if(!d)return;
+  const hide=()=>b.hidden=true,show=(l,f)=>{b.textContent=l;b.hidden=false;b.onclick=f};
+  if(!d.window){const st=await d.install?.state().catch(()=>'unavailable');
+    if(st==='available')show('Als Programm installieren',async()=>{const x=await d.install.request().catch(()=>'failed');if(x==='installed'){hide();toast('Tagwerk wird installiert.')}else if(x!=='cancelled')toast('Das Installieren hat nicht geklappt. Versuche es über das Menü der Seite.')});
+    else if(st==='installed'&&d.install.open)show('Installiertes Programm öffnen',async()=>{const x=await d.install.open().catch(()=>'failed');if(x==='failed'||x==='unavailable')toast('Das Programm ließ sich nicht öffnen.')});return}
+  const c=h('canvas',{width:256,height:256}),g=c.getContext('2d');g.fillStyle='#ffcf33';g.fillRect(0,0,256,256);g.strokeStyle='#4b2a6b';g.lineWidth=30;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(68,134);g.lineTo(112,178);g.lineTo(190,84);g.stroke();
+  d.app?.dock.setIcon(c.toDataURL('image/png')).catch(()=>{});
+  const on=()=>{notify=t=>d.notification.show({body:t.slice(0,300)}).catch(()=>{});hide()};
+  /* Während der Anmeldung ist der Stand noch unbekannt, deshalb mehrmals fragen. */
+  let st;for(let i=0;i<12;i++){st=await d.permissions.state('notifications').catch(()=>'unavailable');if(st!=='unavailable')break;await new Promise(f=>setTimeout(f,5000))}
+  if(st==='granted')on();else if(st==='prompt')show('Benachrichtigungen einschalten',async()=>{const x=await d.permissions.request(['notifications']).catch(()=>null);if(x?.notifications==='granted'){on();toast('Benachrichtigungen sind an.')}else hide()})}
 /* Erinnert nur, solange die App offen ist. */
 const told=new Set();let day=today();
 setInterval(()=>{const t=today(),n=mins(hm(new Date()));if(t!==day){day=t;loadCalendar()}
-  for(const x of upcoming()){const k=t+x.when+x.title,diff=x.k-n;if(diff>=0&&diff<=10&&!told.has(k)){told.add(k);toast((diff?'In '+plural(diff,'Minute','Minuten'):'Jetzt')+': '+x.title);break}}
+  for(const x of upcoming()){const k=t+x.when+x.title,diff=x.k-n;if(diff>=0&&diff<=10&&!told.has(k)){told.add(k);const l=(diff?'In '+plural(diff,'Minute','Minuten'):'Jetzt')+': '+x.title;toast(l);notify?.(l);break}}
   if((view==='heute'||view==='agent')&&!$('#edit').open&&!busy)render()},30000);
 narrow.addEventListener('change',render);
 let lastTry=0;document.addEventListener('visibilitychange',()=>{if(document.hidden||!mcp||Date.now()-lastTry<15000)return;lastTry=Date.now();
@@ -727,8 +743,8 @@ const hot=window.claude?.hot;
 hot?.snapshot?.(()=>{const g=id=>$('#'+id)?.value??'';return{view,say:say.value,qa:$('#qa').value,edit:editing&&$('#edit').open?{t:editing,v:{title:g('e-title'),date:g('e-date'),time:g('e-time'),dur:+g('e-dur'),prio:+g('e-prio'),list:g('e-list'),rep:g('e-rep'),note:g('e-note'),subs:$('#edit form').subs()}}:null}});
 const back=s=>{s=s||{};go(VIEWS.some(([k])=>k===s.view)?s.view:'agent');if(s.say){say.value=s.say;grow()}if(s.qa)$('#qa').value=s.qa;if(s.edit)edit(s.edit.t,s.edit.v)};
 hot?.ready?hot.ready(back):back(hot?.data);
-startDb();startMic();use('sample').then(s=>sample=s);
-use('mcp').then(async m=>{mcp=m;await loadCalendar();await loadMails()});
+startDb();startMic();startDesktop();const sampleReady=use('sample').then(s=>sample=s);
+use('mcp').then(async m=>{mcp=m;await Promise.race([loadCalendar(),new Promise(f=>setTimeout(f,8000))]);await loadMails()});
 }
 </script>
 </body>
