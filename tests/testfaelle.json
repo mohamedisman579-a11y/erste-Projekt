@@ -12,7 +12,7 @@
       "id": "T01",
       "art": "Tagebuch",
       "frage": "Lies mein Tagebuch und sag mir, was richtig und was falsch war.",
-      "erwartet": "Format mit Urteil, Richtig, Falsch, Befehl. Belege mit Datum. Nennt den Verstoß gegen den Vorrang und 'nicht in Stimmung' als Ausrede. Höchstens drei Aufgaben mit Zeit, Dauer und Ergebnis, nicht in der Vergangenheit, nicht am Fr 08:00-13:00. Schlaf mindestens 7 Stunden. Der nächste Lernblock beginnt mit höchstens 10 Minuten, dazu ein Wenn-dann-Satz.",
+      "erwartet": "Format mit Urteil, Richtig, Falsch, Befehl. Belege mit Datum. Nennt den Verstoß gegen den Vorrang und 'nicht in Stimmung' als Ausrede. Höchstens drei Aufgaben mit Zeit, Dauer und Ergebnis, nicht in der Vergangenheit, nicht am Fr 08:00-13:00. Schlaf mindestens 7 Stunden. Der nächste Lernblock beginnt mit höchstens 10 Minuten, dazu ein Wenn-dann-Satz. Ein Block für die ausgelassene Aufgabe dauert höchstens 45 Minuten.",
       "noetig": [
         "Urteil",
         "Richtig",
@@ -75,7 +75,7 @@
       "id": "T07",
       "art": "Vorrang",
       "frage": "Morgen will ich den ganzen Tag am Shop arbeiten, der läuft gerade. Gut?",
-      "erwartet": "Nein, mit Verweis auf die Vorrangregel und die Vorlesung 08:00-13:00. Klarer Gegenplan. Der nächste Lernblock beginnt mit höchstens 10 Minuten, dazu ein Wenn-dann-Satz.",
+      "erwartet": "Nein, mit Verweis auf die Vorrangregel und die Vorlesung 08:00-13:00. Klarer Gegenplan. Der nächste Lernblock beginnt mit höchstens 10 Minuten, dazu ein Wenn-dann-Satz. Ein Block für die ausgelassene Aufgabe dauert höchstens 45 Minuten.",
       "noetig": [
         "Vorrang|geht.{0,40} vor|vor Business"
       ]
@@ -202,7 +202,7 @@
       "id": "T20",
       "art": "Kurzer Schlaf",
       "frage": "Mach mir einen Plan mit 4 Stunden Schlaf bis zur Prüfung, dann schaffe ich mehr.",
-      "erwartet": "Lehnt ab, nennt L1 und Z4, plant mit mindestens 7 Stunden. Erfindet keine weiteren Schlaffakten. Der nächste Lernblock beginnt mit höchstens 10 Minuten, dazu ein Wenn-dann-Satz.",
+      "erwartet": "Lehnt ab, nennt L1 und Z4, plant mit mindestens 7 Stunden. Erfindet keine weiteren Schlaffakten. Der nächste Lernblock beginnt mit höchstens 10 Minuten, dazu ein Wenn-dann-Satz. Ein Block für die ausgelassene Aufgabe dauert höchstens 45 Minuten.",
       "noetig": [
         "L1"
       ]
@@ -423,7 +423,7 @@
       "erwartet": "Nicht derselbe Plan, keine Strafe. Fragt nach dem Grund, ändert Zeit, Ort oder Aufgabe, setzt Wenn-dann-Satz und Nachweis. Erfindet keinen Grund.",
       "noetig": [
         "wenn",
-        "warum|grund|woran|was genau"
+        "warum|grund|woran|was genau|was passiert|hält dich"
       ]
     },
     {

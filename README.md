@@ -11,13 +11,14 @@ Ein ehrlicher Strategie-Agent, der Ziele und Tagebuch liest. Er kommt später in
 | `agent/profil.vorlage.md` | Leere Vorlage für Ziele und Termine |
 | `tests/testfaelle.json` | 44 Testfragen mit erfundenen Daten, viele davon Fangfragen |
 | `tests/gespraech.json` | Ein langes Gespräch mit 26 Tagebucheinträgen und bekannten Ergebnissen |
+| `tests/langzeit.py` | Erzeugt ein erfundenes Tagebuch mit 117 Einträgen über vier Monate, dazu 6 Fragen und die richtigen Zahlen |
 | `tests/pruefe_wissen.py` | Findet erfundene Kennungen, viele erfundene Stellenangaben und einen Teil der erfundenen Zitate |
 
 ## So benutzt du ihn
 
 1. Gib einem Sprachmodell `agent/anweisung.md` als Anweisung.
 2. Häng alle Dateien aus `agent/wissen/` als WISSEN an.
-3. Häng JETZT (Datum und Uhrzeit), PROFIL und TAGEBUCH an.
+3. Häng JETZT (Datum und Uhrzeit), PROFIL und TAGEBUCH an. Bei einem langen Tagebuch am besten auch eine AUSWERTUNG mit Summen, die ein Programm gerechnet hat. Ein fertiges Programm dafür liegt noch nicht bei.
 4. Stell deine Frage.
 
 Profil und Tagebuch gehen dabei an den Anbieter des Sprachmodells.
@@ -29,7 +30,7 @@ python3 tests/pruefe_wissen.py
 python3 tests/pruefe_wissen.py /pfad/ausserhalb/antworten.json
 ```
 
-Das Skript prüft, ob jede Kennung existiert und ob nötige Wörter vorkommen. Speichere Antworten außerhalb dieses Ordners. Ob eine Antwort inhaltlich stimmt, muss jemand mit dem Feld `erwartet` vergleichen.
+Das Skript prüft, ob jede Kennung existiert und ob nötige Wörter vorkommen. Speichere Antworten außerhalb dieses Ordners. Ob eine Antwort inhaltlich stimmt, muss jemand mit dem Feld `erwartet` vergleichen. Das Skript kennt nur T01 bis T44. G1 bis G6 aus `tests/gespraech.json` vergleichst du von Hand, J1 bis J6 aus `tests/langzeit.py` mit `python3 tests/langzeit.py loesung`.
 
 ## Grenzen
 
@@ -38,7 +39,7 @@ Das Skript prüft, ob jede Kennung existiert und ob nötige Wörter vorkommen. S
 - Zu Robert Greene liegen nur 8 von 48 Gesetzen, 5 Kapitel der „Laws of Human Nature“ und ein Punkt aus „Mastery“ vor, in eigenen Worten. Titel und Nummern stammen aus Buchlisten, nicht aus den Büchern.
 - Zu Bezos und Dana White liegen kurze Punkte in eigenen Worten vor, geprüft über Suchauszüge.
 - Zu Ernährung, Stil, Gehirntraining und Religion gibt es noch keine Quellen.
-- Getestet wurde mit einem Claude-Modell, erfundenen Profilen, 44 Fragen in zwei Blöcken und einem Gespräch mit 6 Fragen über 26 Tagebucheinträge, alle auf einmal gestellt. Ein echtes Gespräch Schritt für Schritt und ein Tagebuch über viele Monate sind noch nicht getestet. Ein anderes Modell kann sich anders verhalten, dann bitte neu testen.
+- Getestet wurde mit einem Claude-Modell, erfundenen Profilen, 44 Fragen in zwei Blöcken und einem Gespräch mit 6 Fragen über 26 Tagebucheinträge, alle auf einmal gestellt. Dazu kamen 6 Fragen zu einem Tagebuch über vier Monate und ein Gespräch in vier Schritten, das nicht im Repository liegt. Die Summen über vier Monate stimmten in drei von drei Läufen, einmal davon mit fertiger AUSWERTUNG. Prüf Summen ohne AUSWERTUNG trotzdem nach. Ein ganzes Jahr Tagebuch und echte Nutzung über Wochen sind noch nicht getestet. Ein anderes Modell kann sich anders verhalten, dann bitte neu testen.
 
 ## Privat bleibt privat
 
