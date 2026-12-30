@@ -1,6 +1,6 @@
 # erste-Projekt
 
-Ein ehrlicher Strategie-Agent, der Ziele und Tagebuch liest. Er kommt später in eine Ziele-App für 2027. Die App ist noch nicht gebaut.
+Ein ehrlicher Strategie-Agent, der Ziele und Tagebuch liest. Er steckt in der App „Marmor 2027“ mit Zielen und Tagebuch.
 
 ## Was hier liegt
 
@@ -18,7 +18,7 @@ Ein ehrlicher Strategie-Agent, der Ziele und Tagebuch liest. Er kommt später in
 
 1. Gib einem Sprachmodell `agent/anweisung.md` als Anweisung.
 2. Häng alle Dateien aus `agent/wissen/` als WISSEN an.
-3. Häng JETZT (Datum und Uhrzeit), PROFIL und TAGEBUCH an. Bei einem langen Tagebuch am besten auch eine AUSWERTUNG mit Summen, die ein Programm gerechnet hat. Ein fertiges Programm dafür liegt noch nicht bei.
+3. Häng JETZT (Datum und Uhrzeit), PROFIL und TAGEBUCH an. Bei einem langen Tagebuch am besten auch eine AUSWERTUNG mit Summen, die ein Programm gerechnet hat. In der App rechnet das `app/quelle/logik.js`.
 4. Stell deine Frage.
 
 Profil und Tagebuch gehen dabei an den Anbieter des Sprachmodells.
@@ -44,3 +44,15 @@ Das Skript prüft, ob jede Kennung existiert und ob nötige Wörter vorkommen. S
 ## Privat bleibt privat
 
 Dieses Repository ist öffentlich. Profil und Tagebuch gehören nicht hinein. `.gitignore` überspringt Dateien mit „privat“, „profil“, „ziele“, „tagebuch“ oder „antworten“ im Namen, außer der Vorlage. Prüf vor jedem Hochladen trotzdem selbst.
+
+## App
+
+`app/quelle/` ist die App, `app/bauen.py` packt den Agenten dazu und legt alles in `app/fertig/` ab (nicht im Repo).
+
+```
+python3 app/bauen.py
+node --test tests/app_logik.test.mjs
+node tests/app_browser.cjs
+```
+
+Nach jeder Änderung an `agent/` neu bauen und hochladen, sonst denkt die App noch mit dem alten Agenten. Ziele, Tagebuch und Profil liegen nur in der privaten Datenbank der App, nie hier.

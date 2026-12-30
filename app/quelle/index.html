@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Marmor 2027</title>
+<meta name="claude:search" content="Persönliche App für Ziele und Tagebuch im Jahr 2027 mit einem strengen Agenten, der beides mitliest. Man tippt abends den Tag ein, bekommt ein ehrliches Urteil mit Belegen und Aufgaben mit Uhrzeit. Eine Mauer aus 365 Ziegeln wird mit jedem Eintrag zu Marmor. Ziegelrot und Weiß, für Handy und Computer. Ähnlich wie Habit-Tracker, Journal und Ziele-Tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div id="app">
+<main>
+  <div id="warn" role="status" hidden><span></span><button type="button">Schließen</button></div>
+  <section class="view" id="v-heute">
+    <header class="feld">
+      <div class="mitte">
+        <h1 id="datum"></h1><p id="frist"></p>
+        <div id="mauer" role="img"></div>
+        <p id="mauertext"></p>
+      </div>
+    </header>
+    <div class="mitte zwei">
+        <div id="offen"></div>
+        <section id="eintrag" aria-label="Tagebucheintrag">
+          <div class="kopf"><h2 id="fragetag">Wie war dein Tag?</h2><div class="seg" id="tagwahl"></div></div>
+          <label class="gross" for="text">Was war heute? Ein Satz reicht.</label>
+          <div class="textbox"><textarea id="text" rows="3" placeholder="Zum Beispiel: 1 Stunde Mathe, 7 Stunden geschlafen, kein Training, zu lange am Handy."></textarea><button type="button" class="btn sq" id="mic" aria-label="Diktieren" hidden></button></div>
+          <div class="row" id="unten"><button type="button" class="btn" id="fuellen" hidden>Felder aus dem Satz ausfüllen</button><small id="gespeichert" role="status"></small></div>
+          <div id="reihen"></div>
+        </section>
+        <section id="urteilbox" aria-label="Urteil des Agenten"></section>
+    </div>
+  </section>
+  <section class="view" id="v-tagebuch" hidden><div class="mitte">
+    <div class="kopf"><h1>Tagebuch</h1></div>
+    <input id="suche" type="search" placeholder="Suchen, zum Beispiel Mathe" aria-label="Tagebuch durchsuchen">
+    <div id="monat"></div><div id="liste"></div>
+  </div></section>
+  <section class="view" id="v-ziele" hidden><div class="mitte">
+    <div class="kopf"><div><h1>Ziele 2027</h1><p class="s">Oben steht, was vorgeht. Verschieb sie mit den Pfeilen.</p></div><button type="button" class="btn p" id="neuziel">Neues Ziel</button></div>
+    <div id="ziele"></div>
+    <h2 class="abstand">Letzte 7 Tage gegen die 7 davor</h2><div id="vergleich"></div>
+  </div></section>
+  <section class="view" id="v-agent" hidden>
+    <div id="log" aria-live="polite"><div class="mitte"><div id="hallo"><h1>Frag den Strategen.</h1><p>Er kennt deine Ziele und dein Tagebuch. Er schont dich nicht und belegt jede Kritik.</p></div><div id="msgs"></div></div></div>
+    <div id="ask"><div class="mitte"><div id="chips"></div>
+      <form id="form"><textarea id="say" rows="1" aria-label="Nachricht an den Agenten" placeholder="Deine Frage"></textarea><button class="btn p sq" id="send" aria-label="Senden"></button></form></div></div>
+  </section>
+  <section class="view" id="v-mehr" hidden><div class="mitte schmal" id="mehr"></div></section>
+</main>
+<nav aria-label="Bereiche"></nav>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
