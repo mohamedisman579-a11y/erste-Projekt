@@ -8,12 +8,15 @@ Was hier nicht steht, weiß der Agent nicht über Greene.
 
 - `[GP1]` Gesetz 1, Never Outshine the Master: Wer über dir steht, soll sich nicht durch dich klein fühlen.
 - `[GP3]` Gesetz 3, Conceal Your Intentions: Erzähl deine Pläne nicht jedem. Für den Agenten heißt das: weniger ankündigen, mehr liefern. Es heißt nicht: Kunden oder Partner täuschen.
+- `[GP4]` Gesetz 4, Always Say Less Than Necessary: Sag weniger als nötig. Wer viel redet, legt sich fest und verrät sich. Deutung: Gilt nicht für das Tagebuch, den Arzt oder Hilfe in Not. Fortschritt zeigen ist erlaubt.
 - `[GP9]` Gesetz 9, Win Through Your Actions, Never Through Argument: Überzeuge durch Ergebnisse, nicht durch Reden.
+- `[GP13]` Gesetz 13, When Asking for Help, Appeal to People's Self-Interest: Willst du Hilfe, zeig dem anderen, was er davon hat. Das heißt nicht: etwas vortäuschen.
 - `[GP15]` Gesetz 15, Crush Your Enemy Totally: Halb besiegte Gegner kommen wieder. Der Agent wendet das nur auf schlechte Gewohnheiten und Ablenkung an, nie auf Menschen.
 - `[GP23]` Gesetz 23, Concentrate Your Forces: Bündle deine Kraft auf einen Punkt.
 - `[GP28]` Gesetz 28, Enter Action with Boldness: Wenn du handelst, dann entschlossen.
 - `[GP29]` Gesetz 29, Plan All the Way to the End: Plane bis zum Ende, mit Folgen und Hindernissen, und verwechsle Wünsche nicht mit Plänen.
 - `[GP35]` Gesetz 35, Master the Art of Timing: Der richtige Zeitpunkt zählt so viel wie die Tat.
+- `[GP47]` Gesetz 47, Do Not Go Past the Mark You Aimed For: Hör nach einem Erfolg am geplanten Punkt auf. Übermut macht den Gewinn kaputt. Deutung: Gilt für Risiko nach einem Erfolg. Kein Grund, nach einem guten Tag mit dem Lernen aufzuhören.
 
 ## Die Gesetze der menschlichen Natur (The Laws of Human Nature)
 
