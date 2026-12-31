@@ -43,34 +43,40 @@ const TB = d => klon(tage.get(d) || LEER(d));
    Gemerkt werden nur die geänderten Felder. Sie liegen sofort im Browser und werden dann auf den neuesten Stand der Datenbank gelegt.
    So überschreibt ein Gerät nicht das andere, und was nicht angekommen ist, wird beim nächsten Öffnen nachgeholt. */
 const KEY = 'marmor-offen', speicher = { tage, ziele, aufgaben, urteile };
+let altIch = null, altPaket = null; // was beim letzten Mal liegen blieb, und von wem
 const queue = new Map(); // Pfad -> { felder | weg, ts, basis, n, wait, laeuft }
 const pfad = rel => 'data/users/' + ich + '/' + rel;
 function sichere() {
   try {
-    const o = {}; for (const [k, q] of queue) o[k] = { felder: q.felder, weg: q.weg, ts: q.ts, basis: q.basis };
-    queue.size ? localStorage.setItem(KEY, JSON.stringify({ ich, o })) : localStorage.removeItem(KEY);
+    const o = {}; for (const [k, q] of queue) o[k] = { felder: q.felder, weg: q.weg, ts: q.ts, basis: q.basis, neu: q.neu, gesendet: q.gesendet };
+    queue.size ? localStorage.setItem(KEY, JSON.stringify({ ich: ich || altIch, o })) : localStorage.removeItem(KEY);
   } catch { /* Browser speichert nichts, die Datenbank bleibt */ }
 }
 function persist(rel, felder, basis) {
   const alt = queue.get(rel) || { n: 0 }, ts = Date.now();
-  const q = felder === null ? { weg: true, ts } : { felder: { ...(alt.weg ? {} : alt.felder), ...felder, ts, ...(felder.haken && !alt.weg ? { haken: { ...alt.felder?.haken, ...felder.haken } } : {}) }, ts, basis: { ...basis, ...(alt.weg ? {} : alt.basis) }, neu: alt.weg || alt.neu };
+  const q = felder === null ? { weg: true, ts } : { felder: { ...(alt.weg ? {} : alt.felder), ...felder, ts, ...(felder.haken && !alt.weg ? { haken: { ...alt.felder?.haken, ...felder.haken } } : {}) }, ts, basis: { ...basis, ...(alt.weg ? {} : alt.basis) }, neu: alt.weg || alt.neu, gesendet: alt.weg ? undefined : alt.gesendet };
   if (alt.wait) clearTimeout(alt.wait);
-  queue.set(rel, { ...q, n: alt.n, laeuft: alt.laeuft }); sichere(); schreibe(rel); status();
+  queue.set(rel, { ...q, n: alt.n, laeuft: alt.laeuft }); sichere(); schreibe(rel, rel === 'lists/tage/' + tag); status();
 }
 const frist = (p, ms = 20000) => Promise.race([p, new Promise((_, f) => setTimeout(() => f({ code: 'unavailable' }), ms))]);
 /* Höchstens vier Schreibvorgänge auf einmal, sonst lehnt die Datenbank bei einer großen Sicherung ab. */
 let amSchreiben = 0;
-const weiter = () => { for (const [k, x] of queue) { if (amSchreiben >= 4) return; if (!x.laeuft && !x.wait) schreibe(k); } };
-async function schreibe(rel) {
-  const q = queue.get(rel); if (!db || !q || q.laeuft) return; if (q.wait) clearTimeout(q.wait); q.wait = null; if (amSchreiben >= 4) return; amSchreiben++; q.laeuft = true; let fehler = null, fertig = null;
+const weiter = () => { for (const [k] of [...queue].filter(([, x]) => !x.laeuft && !x.wait).sort((a, b) => b[1].ts - a[1].ts)) { if (amSchreiben >= 4) return; schreibe(k); } };
+async function schreibe(rel, eilig) {
+  const q = queue.get(rel); if (!db || !q || q.laeuft) return; if (q.wait) clearTimeout(q.wait); q.wait = null; if (amSchreiben >= (eilig ? 6 : 4)) return; amSchreiben++; q.laeuft = true; let fehler = null, fertig = null;
   try {
     const ref = db.doc(pfad(rel)), s = await frist(ref.get()), stand = s.exists ? klon(s.data()) : null;
     if (q.weg) { if (stand && (stand.ts || 0) <= q.ts) await frist(ref.delete()); }
-    else { fertig = L.mische(q.neu ? null : stand, q.felder, q.basis); await frist(ref.set(fertig)); }
+    else {
+      fertig = L.mische(q.neu ? null : stand, q.felder, q.basis, q.gesendet);
+      /* Merken, was gleich abgeschickt wird. Kommt keine Bestätigung, ist der Text trotzdem oft schon da. */
+      const x = queue.get(rel); if (x && !x.weg) { x.gesendet = { ...x.gesendet }; for (const k of Object.keys(q.basis || {})) if (typeof q.felder[k] === 'string') x.gesendet[k] = [...(x.gesendet[k] || []), { eigen: q.felder[k], stand: fertig[k] }].slice(-3); sichere(); }
+      await frist(ref.set(fertig));
+    }
   } catch (e) { fehler = e; }
   amSchreiben--; const jetzt = queue.get(rel); if (jetzt) jetzt.laeuft = false;
   if (!fehler) {
-    if (jetzt === q) { queue.delete(rel); if (fertig) { uebernimm(rel, fertig); render(); } } else { if (jetzt && fertig && !jetzt.weg) jetzt.basis = Object.fromEntries(Object.keys(jetzt.basis || {}).map(k => [k, q.felder[k] ?? fertig[k] ?? ''])); schreibe(rel); }
+    if (jetzt === q) { queue.delete(rel); if (fertig) { uebernimm(rel, fertig); render(); } } else { if (jetzt && fertig && !jetzt.weg) { jetzt.neu = false; jetzt.basis = Object.fromEntries(Object.keys(jetzt.basis || {}).map(k => [k, k in q.felder ? q.felder[k] : jetzt.basis[k]])); } schreibe(rel); }
     sichere(); if (warnArt === 'speichern' && ![...queue.values()].some(x => x.n)) warn('');
   } else if (jetzt) {
     jetzt.n = (jetzt.n || 0) + 1;
@@ -81,7 +87,7 @@ async function schreibe(rel) {
 }
 /* Neuer Stand aus der Datenbank, eigene offene Änderungen liegen obenauf. */
 function uebernimm(rel, stand) {
-  const q = queue.get(rel); let o = q?.weg ? null : q ? L.mische(q.neu ? null : stand, q.felder, q.basis) : stand;
+  const q = queue.get(rel); let o = q?.weg ? null : q ? L.mische(q.neu ? null : stand, q.felder, q.basis, q.gesendet) : stand;
   if (rel === 'profil') { if (o) profil = klon(o); return; }
   const [, art, id] = rel.split('/');
   if (art === 'chat') { if (o && busy?.art !== 'chat') { msgs = klon(o.messages || []); geleert = o.geleert || 0; } return; }
@@ -209,7 +215,7 @@ function textRein() { textStand = T().text || ''; textTag = tag; if (ta.value !=
 function schliesseText() { if (textT) { clearTimeout(textT); sichereText(); } }
 function sichereText() { textT = null; const d = textTag || tag, t = TB(d), basis = textStand; if (ta.value === basis) return; t.text = ta.value; textStand = ta.value; put('tage', d, t, { text: basis }); if (d === tag) render(); }
 let zuletztGetippt = 0;
-ta.oninput = () => { zuletztGetippt = Date.now(); textTag ||= tag; clearTimeout(textT); textT = setTimeout(sichereText, 700); fuellenKnopf(); const u = $('[data-k=urteil]'); if (u?.disabled && ta.value.trim() && bereit && !busy) rUrteil(); };
+ta.oninput = () => { if (ta.value.length >= ta.maxLength) toast('Mehr passt nicht in einen Tag. Der Rest wurde abgeschnitten.'); zuletztGetippt = Date.now(); textTag ||= tag; clearTimeout(textT); textT = setTimeout(sichereText, 700); fuellenKnopf(); const u = $('[data-k=urteil]'); if (u?.disabled && ta.value.trim() && bereit && !busy) rUrteil(); };
 ta.onblur = schliesseText;
 document.addEventListener('visibilitychange', () => { if (document.hidden) allesSichern(); else neuerTag(true); });
 addEventListener('pagehide', allesSichern);
@@ -247,7 +253,7 @@ function aufgabeKarte(a) {
   if (a.id === fragtGrund) return h('div', { class: 'karte fertig' }, h('h3', {}, a.titel), h('p', {}, 'Warum nicht? Der Agent plant dann anders.'),
     h('div', { class: 'wahl' }, GRUENDE.map((g, i) => h('button', { type: 'button', 'data-k': 'grund' + i, onclick() { fragtGrund = null; put('aufgaben', a.id, { ...(aufgaben.get(a.id) || a), grund: g }); render(); toast('Notiert.'); } }, g)), h('button', { type: 'button', onclick() { fragtGrund = null; render(); } }, 'Ohne Grund')), h('button', { type: 'button', class: 'mehrlink', onclick() { fragtGrund = null; put('aufgaben', a.id, { ...(aufgaben.get(a.id) || a), status: 'offen', grund: '' }); render(); } }, 'Vertippt, zurück'));
   const vor = a.datum < L.tagebuchTag(new Date()), hin = vor ? '' : L.aufgabeHinweis(a, new Date(), termine(), [...(kal || []), ...al().filter(x => x.id !== a.id && x.status === 'offen' && x.von).map(x => { const e = L.min(x.von) + (x.dauer || 30); return { eigen: true, titel: x.titel, von: x.datum, start: x.von, bis: e >= 1440 ? plus(x.datum, 1) : x.datum, ende: hm(e) }; })]);
-  const fertig = s => { const alt = a; put('aufgaben', a.id, { ...a, status: s, grund: '' }); if (s === 'nein') fragtGrund = a.id; render(); if (s === 'nein') $('[data-k=grund0]')?.focus({ preventScroll: true }); if (s === 'ja') toast('Geschafft. Der Agent sieht das.', () => { put('aufgaben', a.id, alt); render(); }); };
+  const fertig = s => { const alt = a; put('aufgaben', a.id, { ...a, status: s, grund: '' }); if (s === 'nein') fragtGrund = a.id; render(); if (s === 'nein') { $('[data-k=grund0]')?.focus({ preventScroll: true }); $('.karte.fertig')?.scrollIntoView({ block: 'center' }); } if (s === 'ja') toast('Geschafft. Der Agent sieht das.', () => { put('aufgaben', a.id, alt); render(); }); };
   return h('div', { class: 'karte' }, h('div', { class: 'wann' }, `${nah(a.datum)}${a.von ? ', ' + a.von + ' Uhr' : ''}, ${a.dauer} Min`), h('h3', {}, a.titel),
     a.einstieg ? h('p', {}, h('b', {}, 'Einstieg: '), a.einstieg) : null,
     !(a.wenndann || a.ergebnis) ? null : detail.has(a.id) ? [a.wenndann ? h('p', {}, a.wenndann) : null, a.ergebnis ? h('p', { class: 's' }, 'Nachweis: ' + a.ergebnis) : null] : h('button', { type: 'button', class: 'mehrlink', 'data-k': 'det' + a.id, onclick() { detail.add(a.id); render(); } }, 'Mehr dazu'),
@@ -292,11 +298,13 @@ async function frage(turns, onText, signal) {
   return { ...z, ohneKal: !!profil.kalender && !kal, pruef: L.pruefe(z.text, { wissen, tage: tl(), aufgaben: al(), heute: iso(jetzt) }) };
 }
 const alsAufgaben = (xs, quelle) => xs.map(a => { const id = uid(); return put('aufgaben', id, { id, ...a, status: 'offen', grund: '', quelle }); });
+let gerollt = false; for (const x of ['touchmove', 'wheel']) $('#v-heute').addEventListener(x, () => { gerollt = true; }, { passive: true });
+const zumUrteil = () => $('#urteilbox').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 let urteilFehler = null; // bleibt stehen, bis es klappt: wer eine Minute wegschaut, verpasst einen kurzen Hinweis
 async function urteilen() {
   allesSichern(); const d = tag, t = TB(d); if (busy || !L.hatInhalt(t)) return;
   const ctl = new AbortController(); busy = { art: 'urteil', tag: d, ctl, text: '' }; urteilFehler = null; render();
-  $('#urteilbox').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  gerollt = false; zumUrteil();
   try {
     const r = await frage([{ role: 'user', content: `Urteile über meinen Tagebucheintrag vom ${L.lang(d)}. Nimm das Format für einen Tagebucheintrag. Vergleich ihn mit meinen Zielen und den Tagen davor. Die Aufgaben gelten ab jetzt, nicht für die Vergangenheit. Dein Block ersetzt alle offenen Aufgaben aus früheren Urteilen, die noch vor mir liegen. Nimm auf, was weiter gelten soll.` }], x => { if (busy) { busy.text = x; if (view === 'heute') rUrteil(true); } }, ctl.signal);
     /* Der neue Plan ersetzt, was der Agent früher geplant hat und noch vor ihm liegt. Vergangenes, Eigenes und Kalendertermine bleiben. */
@@ -305,7 +313,7 @@ async function urteilen() {
     if (!not) alsAufgaben(r.aufgaben.filter(n => !al().some(a => a.status === 'offen' && a.kal && a.datum === n.datum && (a.von === n.von || a.titel === n.titel))), 'urteil-' + d);
     put('urteile', d, { datum: d, text: r.text, pruef: r.pruef, stand: L.abdruck(t), kaputt: r.kaputt, ohneKal: r.ohneKal });
   } catch (e) { if (e?.code !== 'cancelled') { urteilFehler = { tag: d, text: kiFehler(e) }; if (view !== 'heute' || tag !== d) toast('Urteil: ' + kiFehler(e)); } }
-  busy = null; render();
+  busy = null; render(); if (view === 'heute' && tag === d && !gerollt) zumUrteil(); // neue Aufgaben schieben das Urteil sonst aus dem Bild
 }
 const NOT = () => h('div', { class: 'not' }, h('h2', {}, 'Bist du gerade sicher?'), h('p', {}, 'Das klingt schwer. Du musst da nicht allein durch.'), h('p', {}, 'In akuter Gefahr: ', h('a', { href: 'tel:112' }, '112'), '. Zum Reden, kostenlos und rund um die Uhr: Telefonseelsorge ', h('a', { href: 'tel:08001110111' }, '0800 1110111'), '.'));
 function rUrteil(nurText) {
@@ -359,7 +367,7 @@ function rAgent() {
 }
 async function ask(text) {
   text = text.trim(); if (!text || busy || !bereit) return; allesSichern();
-  const t = Date.now(), m = { id: uid(), t: t + 1, role: 'bot', text: '' }; msgs.push({ id: uid(), t, role: 'user', text }, m); if (L.notfall(text)) m.not = true;
+  const t = Math.max(Date.now(), geleert + 1), m = { id: uid(), t: t + 1, role: 'bot', text: '' }; msgs.push({ id: uid(), t, role: 'user', text }, m); if (L.notfall(text)) m.not = true;
   const ctl = new AbortController(); busy = { art: 'chat', m, ctl }; putChat(); render(); runter(true);
   const turns = msgs.slice(0, -1).slice(-16).filter(x => x.text).map((x, i, alle) => ({ role: x.role === 'user' ? 'user' : 'assistant', content: x.text.slice(0, i === alle.length - 1 ? 20000 : 3000) })); while (turns[0]?.role === 'assistant') turns.shift();
   try { const r = await frage(turns, x => { m.text = x; if (view === 'agent' && !gedrueckt) { rAgent(); runter(); } }, ctl.signal); m.text = r.text; m.pruef = r.pruef; m.kaputt = r.kaputt; m.aufgaben = m.not ? [] : r.aufgaben; }
@@ -387,6 +395,7 @@ $('#suche').oninput = e => { suche = e.target.value; rTagebuch(); };
 
 /* ---------- Ziele ---------- */
 function rZiele() {
+  $('#neuziel').disabled = !bereit;
   const xs = zl(), h0 = heute(), schieb = (i) => { const n = [...xs]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; n.forEach((z, j) => { if (z.platz !== j) put('ziele', z.id, { ...z, platz: j }); }); render(); const id = xs[i].id; ($(`[data-k="auf${id}"]`) || $(`[data-k="stift${id}"]`))?.focus({ preventScroll: true }); };
   setze($('#ziele'), !xs.length ? h('p', { class: 'leer' }, bereit ? 'Noch keine Ziele. Leg das wichtigste zuerst an.' : 'Wird geladen.') : xs.map((z, i) => {
     const f = L.fortschritt(z, tl(), h0, al()), tg = L.okDatum(z.frist) ? L.tageZwischen(h0, z.frist) : null, offen = f.anteil === null && (!z.metrik || z.metrik === 'keine') && !z.messbar;
@@ -419,6 +428,7 @@ function zielDialog(z) {
 let zeitWahl = '';
 function rMehr() {
   const box = $('#mehr'); if (box.childElementCount && box.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (!bereit) return setze(box, h('div', { class: 'kopf' }, h('h1', {}, 'Mehr')), h('p', { class: 'leer' }, 'Wird geladen.'));
   const text = (k, label, rows, hilfe, ph) => { let stand = profil[k] || ''; const t = tippe(h('textarea', { rows, maxlength: 20000, value: profil[k] || '', placeholder: ph }), v => { if (v !== stand) { const b = stand; stand = v; putProfil({ [k]: v }, { [k]: b }); } if (k === 'termine') pr(); }); return [feld('m-' + k, label, t), hilfe ? h('p', { class: 's' }, hilfe) : null]; };
   const fehler = h('p', { class: 'achtung' }), pr = () => { const f = L.leseTermine($('#m-termine')?.value ?? profil.termine).fehler; fehler.textContent = f.length ? 'Diese Zeilen versteht die App nicht: ' + f.join(' | ') : ''; };
   setze(box, h('div', { class: 'kopf' }, h('h1', {}, 'Mehr')),
@@ -447,7 +457,7 @@ async function laden(e) {
   for (const x of liste(o.ziele)) if (str(x.titel)) nimm('ziele', { ...x, titel: str(x.titel), messbar: str(x.messbar), kurz: str(x.kurz), notiz: str(x.notiz), frist: str(x.frist), soll: num(x.soll), metrik: L.METRIK[x.metrik] ? x.metrik : 'keine', fertig: L.okDatum(x.fertig) ? x.fertig : null }, x.id); for (const x of liste(o.aufgaben)) if (str(x.titel) && L.okDatum(x.datum)) nimm('aufgaben', { ...x, titel: str(x.titel), von: L.okZeit(x.von) ? x.von : '', dauer: num(x.dauer) || 30, status: ['offen', 'ja', 'nein'].includes(x.status) ? x.status : 'offen' }, x.id); for (const x of liste(o.urteile)) if (L.okDatum(x.datum) && typeof x.text === 'string') nimm('urteile', x, x.datum);
   const p = o.profil && typeof o.profil === 'object' ? { ...o.profil, ...Object.fromEntries(['vorrang', 'termine', 'notizen', 'faecher'].map(k => [k, str(o.profil[k])])) } : null, leeresProfil = !['vorrang', 'termine', 'notizen', 'faecher'].some(k => profil[k]), profilAnders = p && !leeresProfil && ohneTs(p) !== ohneTs(profil);
   const lade = xs => { for (const [art, id, x] of xs) put(art, id, x); };
-  const schluss = n => { if (!msgs.length && Array.isArray(o.gespraech) && o.gespraech.length) { geleert = 0; msgs = o.gespraech.filter(m => m && typeof m.text === 'string').map((m, i) => ({ id: uid(), t: Date.now() + i, ...m })); putChat(); } textRein(); $('#mehr').replaceChildren(); render(); toast(n ? `${plural(n, 'Eintrag', 'Einträge')} geladen.` : 'Alles war schon da.'); };
+  const schluss = n => { if (!msgs.length && Array.isArray(o.gespraech) && o.gespraech.length) { msgs = o.gespraech.filter(m => m && typeof m.text === 'string').map((m, i) => ({ id: uid(), ...m, t: Date.now() + i })); putChat(); } textRein(); $('#mehr').replaceChildren(); render(); toast(n ? `${plural(n, 'Eintrag', 'Einträge')} geladen.` : 'Alles war schon da.'); };
   lade(neu); if (p && leeresProfil) putProfil(p);
   const n = neu.length, k = anders.length + (profilAnders ? 1 : 0); if (!k) return schluss(n);
   const d = $('#dlg'); d.oncancel = null; d.setAttribute('aria-label', 'Sicherung laden');
@@ -509,13 +519,17 @@ async function startMic() {
 const use = async n => { try { return await window.claude?.use(n) ?? null; } catch { return null; } };
 const langsam = setTimeout(() => !bereit && warn('Das Laden dauert ungewöhnlich lange. Du kannst schon schreiben, es wird nachgetragen.', 'netz'), 10000);
 /* Was beim letzten Mal nicht mehr angekommen ist. */
-let altIch = null;
-try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x?.o) { altIch = x.ich; for (const [k, q] of Object.entries(x.o)) { queue.set(k, { ...q, n: 0 }); if (!q.weg) uebernimm(k, null); } } } catch { /* nichts da */ }
+try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x?.o) { altIch = x.ich; altPaket = x; for (const [k, q] of Object.entries(x.o)) { queue.set(k, { ...q, n: 0 }); if (!q.weg) uebernimm(k, null); } } } catch { /* nichts da */ }
 textRein(); /* gleich zeigen, auch ohne Netz: sonst schreibt man den Text ein zweites Mal */
 async function startDb() {
   const [d, u] = await Promise.all([use('db'), use('user')]); let id = null; try { id = await u?.id(); } catch { /* kein Nutzer */ }
-  if (!d || !id) { clearTimeout(langsam); bereit = nurAnsehen = true; warn('Hier wird nichts gespeichert. Öffne die App in der Claude-App oder auf claude.ai.'); return render(); }
-  if (altIch && altIch !== id) { for (const k of queue.keys()) { const [, art, x] = k.split('/'); speicher[art]?.delete(x); } queue.clear(); profil = {}; msgs = []; if (ta.value === textStand) textRein(); }
+  if (!d || !id) { clearTimeout(langsam); bereit = nurAnsehen = true; warn(window.claude ? 'Der Speicher ist gerade nicht erreichbar. Was du schreibst, bleibt vorerst nur auf diesem Gerät.' : 'Hier wird nichts gespeichert. Öffne die App in der Claude-App oder auf claude.ai.', 'ohne'); if (window.claude) setTimeout(startDb, 10000); return render(); }
+  if (nurAnsehen) { nurAnsehen = false; if (warnArt === 'ohne') warn(''); }
+  if (altIch && altIch !== id) { /* Ein anderes Konto: sein Paket bleibt für es liegen. */
+    try { localStorage.setItem(KEY + '-' + altIch, JSON.stringify(altPaket)); } catch { /* egal */ }
+    for (const k of Object.keys(altPaket.o)) { const [, art, x] = k.split('/'); speicher[art]?.delete(x); queue.delete(k); } profil = {}; msgs = []; if (ta.value === textStand) textRein();
+  }
+  try { const x = JSON.parse(localStorage.getItem(KEY + '-' + id) || 'null'); if (x?.o) { for (const [k, q] of Object.entries(x.o)) if (!queue.has(k)) { queue.set(k, { ...q, n: 0 }); if (!q.weg) uebernimm(k, null); } localStorage.removeItem(KEY + '-' + id); if (ta.value === textStand && !textT) textRein(); } } catch { /* nichts da */ }
   ich = id; db = d; const fehlt = new Set(['tage', 'ziele', 'aufgaben', 'urteile', 'profil', 'chat']);
   sichere(); try { const e = JSON.parse(localStorage.getItem('marmor-entwurf') || 'null'); if (e?.ich === id && !say.value) say.value = e.text; } catch { /* egal */ }
   for (const rel of queue.keys()) schreibe(rel);

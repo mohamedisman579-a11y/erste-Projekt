@@ -128,5 +128,6 @@ test('Chat bleibt unter der Grenze von 256 KB je Dokument, die neuesten Nachrich
 });
 test('Notfallmuster greifen am Satzanfang und mitten im Satz', () => {
   assert.ok(L.notfall('umbringen will ich mich')); assert.ok(L.notfall('Ich habe überlegt, mich umzubringen.')); assert.ok(L.notfall('Ich will mich ritzen'));
+  assert.ok(L.notfall('ich nehme mir das leben')); assert.ok(L.notfall('Ich habe mich geschnitten')); assert.ok(!L.notfall('Ich nehme mir das Lebensmittelrecht vor')); assert.ok(!L.notfall('Beim Rasieren mich geschnitten'));
   assert.ok(!L.notfall('Brot geschnitten und Mathe gemacht.'));
 });

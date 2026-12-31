@@ -162,7 +162,7 @@ dialog form{padding:22px;display:grid;gap:14px}dialog form>.btn{justify-self:sta
 .fuss{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
 blockquote{margin:0;font-style:italic;color:var(--mute)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:4px 8px 4px 18px;min-height:52px;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);z-index:20}
-#toast button{min-height:44px;padding:0 10px;font-weight:700;text-decoration:underline}
+#toast span{min-width:0;overflow-wrap:anywhere}#toast button{flex:none;min-height:44px;padding:0 10px;font-weight:700;text-decoration:underline}
 #warn{background:var(--rot);color:var(--bg);padding:6px 16px;font-weight:600;font-size:0.9375rem;display:flex;justify-content:space-between;align-items:center;gap:12px}
 #warn button{min-height:44px;text-decoration:underline;flex:none}
 
@@ -182,4 +182,5 @@ body:has(#v-agent:not([hidden])) #toast{bottom:calc(214px + env(safe-area-inset-
 .ziel .btns{flex-direction:row}.vgl{grid-template-columns:5.2rem minmax(0,1fr)}.vgl div{grid-template-columns:minmax(0,1fr) 7rem}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.punkte::after{content:"..."}}
+@media(max-height:600px){#mauertext{display:none}.feld{padding-block:14px 10px}h1{font-size:1.625rem}#mauer{margin:8px 0 4px}}
 @media(max-height:480px){.feld{padding-block:12px}#mauer,#mauertext{display:none}h1{font-size:1.5rem}}
