@@ -92,7 +92,7 @@ test('Mischen verliert nichts', () => {
 test('Hauptziel überspringt reine Textziele', () => { assert.equal(L.hauptziel([{ id: 'x', platz: 0, metrik: 'keine' }, { id: 'y', platz: 1, metrik: 'lernen' }]).id, 'y'); assert.equal(L.hauptziel([]), null); });
 test('Zahlen: Geld auch in US-Schreibweise, Zeiten in jeder üblichen Form', () => {
   for (const [a, b] of [['16,500', 16500], ['1,250.50', 1250.5], ['100,000', 100000], ['1000 USD', 1000], ['16.500', 16500], ['12,50', 12.5], ['1.250,50 $', 1250.5]]) assert.equal(L.leseZahl(a, true), b, a);
-  for (const [a, b] of [['90', 90], ['90 min', 90], ['1:30', 90], ['1h', 60], ['1,5', 90], ['1 Std 40', 100], ['1,5 Std', 90], ['abc', null], ['', null]]) assert.equal(L.leseDauer(a, 'min'), b, a);
+  for (const [a, b] of [['90', 90], ['90 min', 90], ['1:30', 90], ['1h', 60], ['1,5', 90], ['1 Std 40', 100], ['1.30', 90], ['1,5 Std', 90], ['abc', null], ['', null]]) assert.equal(L.leseDauer(a, 'min'), b, a);
   assert.equal(L.leseDauer('7:30', 'std'), 450); assert.equal(L.leseDauer('7', 'std'), 420); assert.equal(L.dauer(100), '1 Std 40 Min'); assert.equal(L.dauer(90), '1,5 Std');
 });
 test('Zwei Geräte: Haken, Notizen und Chat bleiben erhalten', () => {
@@ -118,4 +118,4 @@ test('Prüfung: Bereiche, Monatsnamen, runde Klammern', () => {
   const o = { wissen, tage: [T('2027-01-14', { lernen: 1 })], heute: '2027-01-14' };
   assert.equal(L.pruefe('(Tagebuch 12.–14.01.)', o).meldungen.length, 1); assert.equal(L.pruefe('(Tagebuch 13. Januar)', o).meldungen.length, 1); assert.equal(L.pruefe('(S99.9)', o).meldungen.length, 1); assert.equal(L.pruefe('(Tagebuch 14.01.) (Profil Z2) (A4)', o).meldungen.length, 0);
 });
-test('Notfall: weitere klare Sätze', () => { for (const s of ['Ich will mich töten', 'Ich möchte tot sein', 'ich will nichtmehr leben', 'ich mach schluss mit meinem leben', 'Ich will einfach nie wieder aufwachen']) assert.ok(L.notfall(s), s); for (const s of ['Ich mache Schluss mit dem Handy', 'Zeit töten', 'Ich will nie wieder zu spät aufstehen']) assert.ok(!L.notfall(s), s); });
+test('Notfall: weitere klare Sätze', () => { for (const s of ['Ich will mich töten', 'Ich möchte tot sein', 'ich will nichtmehr leben', 'ich mach schluss mit meinem leben', 'Ich will einfach nie wieder aufwachen', 'Ich habe keine Lust mehr zu leben', 'Wozu noch leben', 'wozu soll ich noch leben']) assert.ok(L.notfall(s), s); for (const s of ['Ich mache Schluss mit dem Handy', 'Zeit töten', 'Keine Lust mehr auf Mathe', 'Ich will gesünder leben', 'Ich will nie wieder zu spät aufstehen']) assert.ok(!L.notfall(s), s); });

@@ -34,7 +34,7 @@ export function leseZahl(s, geld = false) {
 /* Zeitangaben: „90“, „90 min“, „1:30“, „1h“, „1,5 Std“, „1 Std 30“. Ergebnis in Minuten. */
 export function leseDauer(s, ohneEinheit) {
   s = String(s ?? '').trim().toLowerCase(); let m;
-  if ((m = s.match(/^(\d{1,2}):([0-5]\d)(?:\s*(?:h|std\.?|stunden?|uhr))?$/))) return +m[1] * 60 + +m[2];
+  if ((m = s.match(/^(\d{1,2})[:.]([0-5]\d)(?:\s*(?:h|std\.?|stunden?|uhr))?$/))) return +m[1] * 60 + +m[2];
   if ((m = s.match(/^(\d{1,2})\s*(?:h|std\.?|stunden?)\s*(?:und\s*)?(\d{1,2})\s*(?:m|min\.?|minuten?)?$/))) return +m[1] * 60 + +m[2];
   if ((m = s.match(/^([\d.,]+)\s*(h|std\.?|stunden?|m|min\.?|minuten?)?$/))) {
     const n = leseZahl(m[1]); if (n === null) return null;
@@ -75,7 +75,7 @@ export function mischeText(basis, stand, v) {
 export const MAX_CHAT = 60;
 /* Nachrichten von zwei Geräten: alle behalten, sortiert nach Zeit. „geleert“ blendet Älteres aus. */
 export function mischeChat(stand, neu) {
-  const m = new Map(), geleert = neu.geleert ?? stand?.geleert ?? 0; for (const x of [...(stand?.messages || []), ...(neu.messages || [])]) m.set(x.id || (x.t || 0) + x.role + x.text, x);
+  const m = new Map(), geleert = neu.geleert ?? stand?.geleert ?? 0; for (const x of [...(stand?.messages || []), ...(neu.messages || [])]) { const k = x.id || (x.t || 0) + x.role + x.text, vor = m.get(k); if (!vor?.text || x.text) m.set(k, x); }
   return { messages: [...m.values()].filter(x => (x.t || 0) >= geleert).sort((a, b) => (a.t || 0) - (b.t || 0)).slice(-MAX_CHAT), geleert, ts: Math.max(stand?.ts || 0, neu.ts || 0) };
 }
 /* Legt eigene Änderungen (nur die geänderten Felder) auf den Stand der Datenbank.
@@ -232,6 +232,8 @@ Du antwortest in einer App auf dem Handy. Weicht dieser Abschnitt von der Anweis
 - Tagebuchtage belegst du genau so: (Tagebuch TT.MM.).
 - Schreib nur mit **fett** und einfachen Listen. Keine Tabellen, keine Überschriften.
 - Ein Eintrag nach Mitternacht kann zum Vortag gehören. Maßgeblich für Zeiten ist JETZT.
+- Im Urteil nennst du einen Grundsatz von Sunzi, Greene, Augustus, Mark Aurel, Bezos oder White mit Kennung und wendest ihn auf seinen Tag an. Passt keiner wirklich, lässt du es.
+- Keine Gedankenstriche, nimm Punkt oder Komma.
 - Unter Befehl schreibst du pro Aufgabe nur eine kurze Zeile: wann, wie lange, was. Einstieg, Wenn-dann-Satz und Nachweis stehen nur im Block und ohne Kennung, die App zeigt sie auf der Karte.
 - Nur wenn du ihm Aufgaben gibst, hängst du ganz ans Ende genau einen Block mit denselben Aufgaben an, höchstens drei pro Tag und höchstens neun zusammen. Kurze Anrufe zählen mit:
 \`\`\`aufgaben
@@ -307,6 +309,6 @@ export function aufgabeHinweis(a, jetzt, termine, kalender) {
 
 /* Nur ein Sicherheitsnetz: Die eigentliche Regel steht in der Anweisung des Agenten. */
 export const notfall = t => [
-  /(nicht ?mehr|nie (wieder|mehr)) (leben|aufwachen|da sein|weiterleben)/, /(?<!\p{L})um(zu)?bringen\b/, /(?<!\p{L})bringe? mich um(?!\p{L}| den)/, /suizid|selbstmord/, /(?<!\p{L})mich (selbst )?(zu )?töten/, /(will|möchte|wollte|würde)( \p{L}+){0,3} tot sein/, /schluss mit (meinem|dem) leben/, /(meinem|dem) leben ein ende/, /mein leben (zu )?beenden/, /(will|möchte|wollte)( \p{L}+){0,4} nie (wieder|mehr) aufwachen/, /(mir|mich) (selbst )?(et)?was an(zu)?tun/, /das leben (zu )?nehmen/,
+  /(nicht ?mehr|nie (wieder|mehr)) (leben|aufwachen|da sein|weiterleben)/, /(?<!\p{L})um(zu)?bringen\b/, /(?<!\p{L})bringe? mich um(?!\p{L}| den)/, /suizid|selbstmord/, /(?<!\p{L})kein(e|en)? (lust|sinn|kraft)( \p{L}+){0,2} (zu leben|am leben|weiterzuleben)/, /(wozu|warum) (soll ich |noch |überhaupt )+(noch )?(weiter ?)?leben/, /(?<!\p{L})mich (selbst )?(zu )?töten/, /(will|möchte|wollte|würde)( \p{L}+){0,3} tot sein/, /schluss mit (meinem|dem) leben/, /(meinem|dem) leben ein ende/, /mein leben (zu )?beenden/, /(will|möchte|wollte)( \p{L}+){0,4} nie (wieder|mehr) aufwachen/, /(mir|mich) (selbst )?(et)?was an(zu)?tun/, /das leben (zu )?nehmen/,
   /(?<!\p{L})(selbst ?verletz|mich (selbst )?(zu )?(ritzen|geritzt|schneiden|geschnitten))/, /mich selbst (zu )?verletz/, /(will|möchte|würde|wollte|am liebsten)( \p{L}+){0,3} sterben|sterben (will|möchte|wollen)/, /(lieber|gerne?) tot(?!\p{L})/, /(ich w[äa]re|w[äa]re ich)( \p{L}+){0,2} tot(?!\p{L})/, /leben hat keinen sinn|keinen sinn mehr zu leben/,
 ].some(r => new RegExp(r.source, 'iu').test(t || ''));
