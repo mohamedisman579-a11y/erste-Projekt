@@ -132,7 +132,8 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .bal{height:10px;border-radius:3px;background:var(--soft);overflow:hidden;margin-top:8px;grid-column:1/-1}
 .bal i{display:block;height:100%;background:var(--main)}
 .vgl{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:4px 14px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
-.vgl b{grid-row:span 2}
+.vgl b{grid-row:span 2;overflow-wrap:anywhere}.vgl div{overflow-wrap:anywhere}
+@media(max-width:22rem){.vgl,.vgl div{grid-template-columns:minmax(0,1fr)!important}.vgl b{grid-row:auto}}
 .vgl div{display:grid;grid-template-columns:minmax(0,1fr) 9.4rem;gap:10px;align-items:center;font-size:0.875rem}
 .vgl i{display:block;height:14px;border-radius:3px;background:var(--matt);min-width:2px}.vgl div.neu i{background:var(--ziegel)}.vgl div.neu{font-weight:700}
 
