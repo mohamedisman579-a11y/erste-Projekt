@@ -31,6 +31,8 @@ let profil = {}, msgs = [], geleert = 0, agent = null, wissen = new Map();
 let view = 'heute', tag = L.tagebuchTag(new Date()), tagGewaehlt = false, monat = tag.slice(0, 7), suche = '';
 let db = null, ich = null, bereit = false, nurAnsehen = false, sample = null, mcp = null, kal = null, kalFehler = '';
 let busy = null, geldAuf = false, andere = null, felderBusy = false;
+/* Solange die Daten nicht da sind, darf nichts Neues sie überdecken. */
+const gesperrt = () => !bereit || nurAnsehen && !!window.claude;
 const zl = () => L.sortiert([...ziele.values()]);
 const tl = () => [...tage.values()];
 const al = () => [...aufgaben.values()];
@@ -54,11 +56,13 @@ function sichere() {
 }
 function persist(rel, felder, basis) {
   const alt = queue.get(rel) || { n: 0 }, ts = Date.now();
-  const q = felder === null ? { weg: true, ts } : { felder: { ...(alt.weg ? {} : alt.felder), ...felder, ts, ...(felder.haken && !alt.weg ? { haken: { ...alt.felder?.haken, ...felder.haken } } : {}) }, ts, basis: { ...basis, ...(alt.weg ? {} : alt.basis) }, neu: alt.weg || alt.neu, gesendet: alt.weg ? undefined : alt.gesendet };
+  const q = felder === null ? { weg: true, ts } : { felder: { ...(alt.weg ? {} : alt.felder), ...felder, ts, ...(felder.haken && !alt.weg ? { haken: { ...alt.felder?.haken, ...felder.haken } } : {}) }, ts, basis: { ...basis, ...(alt.weg ? {} : alt.basis) }, neu: alt.weg ? alt.ts : alt.neu, gesendet: alt.weg ? undefined : alt.gesendet };
   if (alt.wait) clearTimeout(alt.wait);
   queue.set(rel, { ...q, n: alt.n, laeuft: alt.laeuft }); sichere(); schreibe(rel, rel === 'lists/tage/' + tag); status();
 }
 const frist = (p, ms = 20000) => Promise.race([p, new Promise((_, f) => setTimeout(() => f({ code: 'unavailable' }), ms))]);
+/* Nach dem Löschen neu geschrieben: Der alte Stand zählt nicht mehr, ein späterer von einem anderen Gerät schon. */
+const grundlage = (q, stand) => q.neu && (stand?.ts || 0) <= q.neu ? null : stand;
 /* Höchstens vier Schreibvorgänge auf einmal, sonst lehnt die Datenbank bei einer großen Sicherung ab. */
 let amSchreiben = 0;
 const weiter = () => { for (const [k] of [...queue].filter(([, x]) => !x.laeuft && !x.wait).sort((a, b) => b[1].ts - a[1].ts)) { if (amSchreiben >= 4) return; schreibe(k); } };
@@ -68,7 +72,7 @@ async function schreibe(rel, eilig) {
     const ref = db.doc(pfad(rel)), s = await frist(ref.get()), stand = s.exists ? klon(s.data()) : null;
     if (q.weg) { if (stand && (stand.ts || 0) <= q.ts) await frist(ref.delete()); }
     else {
-      fertig = L.mische(q.neu ? null : stand, q.felder, q.basis, q.gesendet);
+      fertig = L.mische(grundlage(q, stand), q.felder, q.basis, q.gesendet);
       /* Merken, was gleich abgeschickt wird. Kommt keine Bestätigung, ist der Text trotzdem oft schon da. */
       const x = queue.get(rel); if (x && !x.weg) { x.gesendet = { ...x.gesendet }; for (const k of Object.keys(q.basis || {})) if (typeof q.felder[k] === 'string') x.gesendet[k] = [...(x.gesendet[k] || []), { eigen: q.felder[k], stand: fertig[k] }].slice(-3); sichere(); }
       await frist(ref.set(fertig));
@@ -87,7 +91,7 @@ async function schreibe(rel, eilig) {
 }
 /* Neuer Stand aus der Datenbank, eigene offene Änderungen liegen obenauf. */
 function uebernimm(rel, stand) {
-  const q = queue.get(rel); let o = q?.weg ? null : q ? L.mische(q.neu ? null : stand, q.felder, q.basis, q.gesendet) : stand;
+  const q = queue.get(rel); let o = q?.weg ? null : q ? L.mische(grundlage(q, stand), q.felder, q.basis, q.gesendet) : stand;
   if (rel === 'profil') { if (o) profil = klon(o); return; }
   const [, art, id] = rel.split('/');
   if (art === 'chat') { if (o && busy?.art !== 'chat') { msgs = klon(o.messages || []); geleert = o.geleert || 0; } return; }
@@ -106,6 +110,8 @@ function put(art, id, o, basis) {
 }
 function weg(art, id) { speicher[art].delete(id); persist('lists/' + art + '/' + id, null); }
 function putProfil(o, basis) { o = klon(o); profil = { ...profil, ...o }; persist('profil', o, basis); }
+/* Zeit der nächsten Nachricht: immer nach allem, was schon da ist, auch wenn die Uhr eines Geräts falsch geht. */
+const chatZeit = () => Math.max(Date.now(), geleert + 1, ...msgs.map(m => (m.t || 0) + 1));
 const putChat = () => persist('lists/chat/aktuell', { messages: klon(msgs), geleert });
 /* Felder, die beim Tippen gespeichert werden. */
 const offeneFelder = new Map();
@@ -363,11 +369,11 @@ function rAgent() {
     busy?.m === m && !m.text ? h('p', { class: 'leer punkte' }, 'Liest Ziele und Tagebuch') : null, m.fehler ? h('p', { class: 'achtung' }, m.fehler) : m.role === 'bot' && !m.text && busy?.m !== m && !m.aufgaben?.length ? h('p', { class: 'achtung' }, 'Hier kam keine Antwort an. Frag noch einmal.') : null, pruefZeile(m.pruef), m.kaputt ? h('p', { class: 'achtung' }, 'Die Aufgaben kamen nicht lesbar an. Bitte ihn, sie noch einmal zu geben.') : null,
     m.aufgaben?.length ? h('div', { class: 'karte' }, h('h3', {}, plural(m.aufgaben.length, 'Aufgabe', 'Aufgaben')), m.aufgaben.map(a => h('p', {}, `${nah(a.datum)}${a.von ? ', ' + a.von + ' Uhr' : ''}, ${a.dauer} Min: ${a.titel}`)), m.uebernommen ? h('small', {}, 'Übernommen, steht unter „Heute“.') : h('div', { class: 'row' }, knopf('Übernehmen', () => { const x = msgs.find(y => y.id && y.id === m.id) || m; if (x.uebernommen) return render(); alsAufgaben(m.aufgaben, 'chat'); x.uebernommen = m.uebernommen = true; putChat(); render(); toast('Übernommen. Steht unter „Heute“ bei deinem Befehl.'); }, 'p'))) : null)),
     msgs.length >= L.MAX_CHAT ? h('p', { class: 's', style: 'margin-top:16px' }, `Die App behält die letzten ${L.MAX_CHAT} Nachrichten.`) : null,
-    msgs.length && !busy ? knopf('Neues Gespräch', () => { const alt = msgs; msgs = []; geleert = Date.now(); putChat(); render(); toast('Gespräch geleert', () => { const t = Date.now(); msgs = alt.map((m, i) => ({ ...m, t: t + i })); putChat(); render(); }); }, '', { style: 'margin-top:20px' }) : null);
+    msgs.length && !busy ? knopf('Neues Gespräch', () => { const alt = msgs, t = chatZeit(); msgs = []; geleert = t; putChat(); render(); toast('Gespräch geleert', () => { const t = chatZeit(); msgs = alt.map((m, i) => ({ ...m, t: t + i })); putChat(); render(); }); }, '', { style: 'margin-top:20px' }) : null);
 }
 async function ask(text) {
   text = text.trim(); if (!text || busy || !bereit) return; allesSichern();
-  const t = Math.max(Date.now(), geleert + 1), m = { id: uid(), t: t + 1, role: 'bot', text: '' }; msgs.push({ id: uid(), t, role: 'user', text }, m); if (L.notfall(text)) m.not = true;
+  const t = chatZeit(), m = { id: uid(), t: t + 1, role: 'bot', text: '' }; msgs.push({ id: uid(), t, role: 'user', text }, m); if (L.notfall(text)) m.not = true;
   const ctl = new AbortController(); busy = { art: 'chat', m, ctl }; putChat(); render(); runter(true);
   const turns = msgs.slice(0, -1).slice(-16).filter(x => x.text).map((x, i, alle) => ({ role: x.role === 'user' ? 'user' : 'assistant', content: x.text.slice(0, i === alle.length - 1 ? 20000 : 3000) })); while (turns[0]?.role === 'assistant') turns.shift();
   try { const r = await frage(turns, x => { m.text = x; if (view === 'agent' && !gedrueckt) { rAgent(); runter(); } }, ctl.signal); m.text = r.text; m.pruef = r.pruef; m.kaputt = r.kaputt; m.aufgaben = m.not ? [] : r.aufgaben; }
@@ -395,7 +401,7 @@ $('#suche').oninput = e => { suche = e.target.value; rTagebuch(); };
 
 /* ---------- Ziele ---------- */
 function rZiele() {
-  $('#neuziel').disabled = !bereit;
+  $('#neuziel').disabled = gesperrt();
   const xs = zl(), h0 = heute(), schieb = (i) => { const n = [...xs]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; n.forEach((z, j) => { if (z.platz !== j) put('ziele', z.id, { ...z, platz: j }); }); render(); const id = xs[i].id; ($(`[data-k="auf${id}"]`) || $(`[data-k="stift${id}"]`))?.focus({ preventScroll: true }); };
   setze($('#ziele'), !xs.length ? h('p', { class: 'leer' }, bereit ? 'Noch keine Ziele. Leg das wichtigste zuerst an.' : 'Wird geladen.') : xs.map((z, i) => {
     const f = L.fortschritt(z, tl(), h0, al()), tg = L.okDatum(z.frist) ? L.tageZwischen(h0, z.frist) : null, offen = f.anteil === null && (!z.metrik || z.metrik === 'keine') && !z.messbar;
@@ -428,7 +434,7 @@ function zielDialog(z) {
 let zeitWahl = '';
 function rMehr() {
   const box = $('#mehr'); if (box.childElementCount && box.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  if (!bereit) return setze(box, h('div', { class: 'kopf' }, h('h1', {}, 'Mehr')), h('p', { class: 'leer' }, 'Wird geladen.'));
+  if (gesperrt()) return setze(box, h('div', { class: 'kopf' }, h('h1', {}, 'Mehr')), h('p', { class: 'leer' }, 'Wird geladen.'));
   const text = (k, label, rows, hilfe, ph) => { let stand = profil[k] || ''; const t = tippe(h('textarea', { rows, maxlength: 20000, value: profil[k] || '', placeholder: ph }), v => { if (v !== stand) { const b = stand; stand = v; putProfil({ [k]: v }, { [k]: b }); } if (k === 'termine') pr(); }); return [feld('m-' + k, label, t), hilfe ? h('p', { class: 's' }, hilfe) : null]; };
   const fehler = h('p', { class: 'achtung' }), pr = () => { const f = L.leseTermine($('#m-termine')?.value ?? profil.termine).fehler; fehler.textContent = f.length ? 'Diese Zeilen versteht die App nicht: ' + f.join(' | ') : ''; };
   setze(box, h('div', { class: 'kopf' }, h('h1', {}, 'Mehr')),
@@ -457,7 +463,7 @@ async function laden(e) {
   for (const x of liste(o.ziele)) if (str(x.titel)) nimm('ziele', { ...x, titel: str(x.titel), messbar: str(x.messbar), kurz: str(x.kurz), notiz: str(x.notiz), frist: str(x.frist), soll: num(x.soll), metrik: L.METRIK[x.metrik] ? x.metrik : 'keine', fertig: L.okDatum(x.fertig) ? x.fertig : null }, x.id); for (const x of liste(o.aufgaben)) if (str(x.titel) && L.okDatum(x.datum)) nimm('aufgaben', { ...x, titel: str(x.titel), von: L.okZeit(x.von) ? x.von : '', dauer: num(x.dauer) || 30, status: ['offen', 'ja', 'nein'].includes(x.status) ? x.status : 'offen' }, x.id); for (const x of liste(o.urteile)) if (L.okDatum(x.datum) && typeof x.text === 'string') nimm('urteile', x, x.datum);
   const p = o.profil && typeof o.profil === 'object' ? { ...o.profil, ...Object.fromEntries(['vorrang', 'termine', 'notizen', 'faecher'].map(k => [k, str(o.profil[k])])) } : null, leeresProfil = !['vorrang', 'termine', 'notizen', 'faecher'].some(k => profil[k]), profilAnders = p && !leeresProfil && ohneTs(p) !== ohneTs(profil);
   const lade = xs => { for (const [art, id, x] of xs) put(art, id, x); };
-  const schluss = n => { if (!msgs.length && Array.isArray(o.gespraech) && o.gespraech.length) { msgs = o.gespraech.filter(m => m && typeof m.text === 'string').map((m, i) => ({ id: uid(), ...m, t: Date.now() + i })); putChat(); } textRein(); $('#mehr').replaceChildren(); render(); toast(n ? `${plural(n, 'Eintrag', 'Einträge')} geladen.` : 'Alles war schon da.'); };
+  const schluss = n => { if (!msgs.length && Array.isArray(o.gespraech) && o.gespraech.length) { const t = chatZeit(); msgs = o.gespraech.filter(m => m && typeof m.text === 'string').map((m, i) => ({ id: uid(), ...m, t: t + i })); putChat(); } textRein(); $('#mehr').replaceChildren(); render(); toast(n ? `${plural(n, 'Eintrag', 'Einträge')} geladen.` : 'Alles war schon da.'); };
   lade(neu); if (p && leeresProfil) putProfil(p);
   const n = neu.length, k = anders.length + (profilAnders ? 1 : 0); if (!k) return schluss(n);
   const d = $('#dlg'); d.oncancel = null; d.setAttribute('aria-label', 'Sicherung laden');
@@ -521,15 +527,22 @@ const langsam = setTimeout(() => !bereit && warn('Das Laden dauert ungewöhnlich
 /* Was beim letzten Mal nicht mehr angekommen ist. */
 try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x?.o) { altIch = x.ich; altPaket = x; for (const [k, q] of Object.entries(x.o)) { queue.set(k, { ...q, n: 0 }); if (!q.weg) uebernimm(k, null); } } } catch { /* nichts da */ }
 textRein(); /* gleich zeigen, auch ohne Netz: sonst schreibt man den Text ein zweites Mal */
+let ohneGesagt = false;
 async function startDb() {
   const [d, u] = await Promise.all([use('db'), use('user')]); let id = null; try { id = await u?.id(); } catch { /* kein Nutzer */ }
-  if (!d || !id) { clearTimeout(langsam); bereit = nurAnsehen = true; warn(window.claude ? 'Der Speicher ist gerade nicht erreichbar. Was du schreibst, bleibt vorerst nur auf diesem Gerät.' : 'Hier wird nichts gespeichert. Öffne die App in der Claude-App oder auf claude.ai.', 'ohne'); if (window.claude) setTimeout(startDb, 10000); return render(); }
-  if (nurAnsehen) { nurAnsehen = false; if (warnArt === 'ohne') warn(''); }
+  if (!d || !id) { clearTimeout(langsam); bereit = nurAnsehen = true; if (!ohneGesagt) warn(window.claude ? 'Der Speicher ist gerade nicht erreichbar. Was du schreibst, bleibt vorerst nur auf diesem Gerät. Bleibt das so, lade die App neu.' : 'Hier wird nichts gespeichert. Öffne die App in der Claude-App oder auf claude.ai.', 'ohne'); ohneGesagt = true; if (window.claude) setTimeout(startDb, 10000); return render(); }
+  if (nurAnsehen) { nurAnsehen = bereit = false; if (warnArt === 'ohne') warn(''); }
   if (altIch && altIch !== id) { /* Ein anderes Konto: sein Paket bleibt für es liegen. */
     try { localStorage.setItem(KEY + '-' + altIch, JSON.stringify(altPaket)); } catch { /* egal */ }
-    for (const k of Object.keys(altPaket.o)) { const [, art, x] = k.split('/'); speicher[art]?.delete(x); queue.delete(k); } profil = {}; msgs = []; if (ta.value === textStand) textRein();
+    for (const [k, a] of Object.entries(altPaket.o)) {
+      const [, art, x] = k.split('/'), q = queue.get(k); speicher[art]?.delete(x); queue.delete(k); if (!q || q.weg || q.ts === a.ts) continue;
+      /* Schon vor der Anmeldung getippt: nur das Eigene behalten, nichts vom anderen Konto. */
+      const alt = a.felder || {}, felder = Object.fromEntries(Object.entries(q.felder).filter(([f, v]) => f === 'datum' || f === 'ts' || !gleich(v, alt[f])).map(([f, v]) => [f, typeof v === 'string' && typeof alt[f] === 'string' && f !== 'datum' ? v.split('\n').filter(z => !alt[f].split('\n').includes(z)).join('\n') : v]));
+      queue.set(k, { felder, ts: q.ts, basis: { text: '' }, n: 0 }); uebernimm(k, null);
+    }
+    profil = {}; msgs = []; if (ta.value === textStand) textRein();
   }
-  try { const x = JSON.parse(localStorage.getItem(KEY + '-' + id) || 'null'); if (x?.o) { for (const [k, q] of Object.entries(x.o)) if (!queue.has(k)) { queue.set(k, { ...q, n: 0 }); if (!q.weg) uebernimm(k, null); } localStorage.removeItem(KEY + '-' + id); if (ta.value === textStand && !textT) textRein(); } } catch { /* nichts da */ }
+  try { const x = JSON.parse(localStorage.getItem(KEY + '-' + id) || 'null'); if (x?.o) { for (const [k, q] of Object.entries(x.o)) { const da = queue.get(k); queue.set(k, !da ? { ...q, n: 0 } : da.weg || q.weg ? da : { ...da, felder: L.mische(q.felder, da.felder, da.basis), basis: { ...da.basis, ...q.basis } }); if (!queue.get(k).weg) uebernimm(k, null); } localStorage.removeItem(KEY + '-' + id); if (ta.value === textStand && !textT) textRein(); } } catch { /* nichts da */ }
   ich = id; db = d; const fehlt = new Set(['tage', 'ziele', 'aufgaben', 'urteile', 'profil', 'chat']);
   sichere(); try { const e = JSON.parse(localStorage.getItem('marmor-entwurf') || 'null'); if (e?.ich === id && !say.value) say.value = e.text; } catch { /* egal */ }
   for (const rel of queue.keys()) schreibe(rel);
