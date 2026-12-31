@@ -434,7 +434,7 @@ function zielDialog(z) {
 let zeitWahl = '';
 function rMehr() {
   const box = $('#mehr'); if (box.childElementCount && box.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  if (gesperrt()) return setze(box, h('div', { class: 'kopf' }, h('h1', {}, 'Mehr')), h('p', { class: 'leer' }, 'Wird geladen.'));
+  if (gesperrt()) return setze(box, h('div', { class: 'kopf' }, h('h1', {}, 'Mehr')), h('p', { class: 'leer' }, nurAnsehen ? 'Der Speicher ist nicht erreichbar. Lade die App neu.' : 'Wird geladen.'));
   const text = (k, label, rows, hilfe, ph) => { let stand = profil[k] || ''; const t = tippe(h('textarea', { rows, maxlength: 20000, value: profil[k] || '', placeholder: ph }), v => { if (v !== stand) { const b = stand; stand = v; putProfil({ [k]: v }, { [k]: b }); } if (k === 'termine') pr(); }); return [feld('m-' + k, label, t), hilfe ? h('p', { class: 's' }, hilfe) : null]; };
   const fehler = h('p', { class: 'achtung' }), pr = () => { const f = L.leseTermine($('#m-termine')?.value ?? profil.termine).fehler; fehler.textContent = f.length ? 'Diese Zeilen versteht die App nicht: ' + f.join(' | ') : ''; };
   setze(box, h('div', { class: 'kopf' }, h('h1', {}, 'Mehr')),
@@ -538,6 +538,7 @@ async function startDb() {
       const [, art, x] = k.split('/'), q = queue.get(k); speicher[art]?.delete(x); queue.delete(k); if (!q || q.weg || q.ts === a.ts) continue;
       /* Schon vor der Anmeldung getippt: nur das Eigene behalten, nichts vom anderen Konto. */
       const alt = a.felder || {}, felder = Object.fromEntries(Object.entries(q.felder).filter(([f, v]) => f === 'datum' || f === 'ts' || !gleich(v, alt[f])).map(([f, v]) => [f, typeof v === 'string' && typeof alt[f] === 'string' && f !== 'datum' ? v.split('\n').filter(z => !alt[f].split('\n').includes(z)).join('\n') : v]));
+      if (felder.messages) felder.messages = felder.messages.filter(m => !(alt.messages || []).some(y => y.id === m.id));
       queue.set(k, { felder, ts: q.ts, basis: { text: '' }, n: 0 }); uebernimm(k, null);
     }
     profil = {}; msgs = []; if (ta.value === textStand) textRein();
