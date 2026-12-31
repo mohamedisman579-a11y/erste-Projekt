@@ -120,3 +120,13 @@ test('Prüfung: Bereiche, Monatsnamen, runde Klammern', () => {
   assert.equal(L.pruefe('(Tagebuch 12.–14.01.)', o).meldungen.length, 1); assert.equal(L.pruefe('(Tagebuch 13. Januar)', o).meldungen.length, 1); assert.equal(L.pruefe('(S99.9)', o).meldungen.length, 1); assert.equal(L.pruefe('(Tagebuch 14.01.) (Profil Z2) (A4)', o).meldungen.length, 0);
 });
 test('Notfall: weitere klare Sätze', () => { for (const s of ['Ich will mich töten', 'Ich möchte tot sein', 'ich will nichtmehr leben', 'ich mach schluss mit meinem leben', 'Ich will einfach nie wieder aufwachen', 'Ich habe keine Lust mehr zu leben', 'Wozu noch leben', 'ich halte das Leben nicht mehr aus', 'Ich hasse mein Leben und will es beenden', 'ich ritze mich wieder', 'Ich will nicht mehr leben so ist es einfach', 'Ich will nicht mehr leben wie soll das weitergehen', 'ich kann nicht mehr leben so', 'ich mag nicht mehr leben wie es gerade ist', 'ich habe mich geschnitten', 'Ich habe mich selbst mit einem Messer geschnitten', 'Ich habe mich mit dem Messer am Arm geschnitten', 'Ich habe mich absichtlich geschnitten. Danach gekocht.', 'mich mit einem Messer geschnitten', 'ich habe mich wieder am Arm geschnitten', 'Ohne mich wären alle besser dran', 'wozu soll ich noch leben']) assert.ok(L.notfall(s), s); for (const s of ['Ich mache Schluss mit dem Handy', 'Zeit töten', 'Keine Lust mehr auf Mathe', 'Ich will gesünder leben', 'Ich habe mich beim Rasieren geschnitten', 'habe mich geschnitten beim Rasieren', 'Ich will nicht mehr leben wie bisher', 'Ohne mich wäre das Projekt besser gelaufen', 'Ohne mich ist das Team besser dran', 'Ich halte mein Leben nicht mehr für langweilig', 'Beim Kochen habe ich mich geschnitten', 'Beim Kochen habe ich mich mit dem Messer geschnitten', 'habe mich am Papier geschnitten', 'Ich will nie wieder zu spät aufstehen']) assert.ok(!L.notfall(s), s); });
+
+test('Chat bleibt unter der Grenze von 256 KB je Dokument, die neuesten Nachrichten bleiben', () => {
+  const messages = Array.from({ length: 60 }, (_, i) => ({ id: 'm' + i, t: i + 1, role: 'bot', text: 'ä'.repeat(5000) }));
+  const o = L.mische(null, { messages, ts: 1 });
+  assert.ok(Buffer.byteLength(JSON.stringify(o)) < 220000); assert.equal(o.messages.at(-1).id, 'm59');
+});
+test('Notfallmuster greifen am Satzanfang und mitten im Satz', () => {
+  assert.ok(L.notfall('umbringen will ich mich')); assert.ok(L.notfall('Ich habe überlegt, mich umzubringen.')); assert.ok(L.notfall('Ich will mich ritzen'));
+  assert.ok(!L.notfall('Brot geschnitten und Mathe gemacht.'));
+});

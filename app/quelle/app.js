@@ -58,23 +58,26 @@ function persist(rel, felder, basis) {
   queue.set(rel, { ...q, n: alt.n, laeuft: alt.laeuft }); sichere(); schreibe(rel); status();
 }
 const frist = (p, ms = 20000) => Promise.race([p, new Promise((_, f) => setTimeout(() => f({ code: 'unavailable' }), ms))]);
+/* Höchstens vier Schreibvorgänge auf einmal, sonst lehnt die Datenbank bei einer großen Sicherung ab. */
+let amSchreiben = 0;
+const weiter = () => { for (const [k, x] of queue) { if (amSchreiben >= 4) return; if (!x.laeuft && !x.wait) schreibe(k); } };
 async function schreibe(rel) {
-  const q = queue.get(rel); if (!db || !q || q.laeuft) return; q.laeuft = true; q.wait = null; let fehler = null, fertig = null;
+  const q = queue.get(rel); if (!db || !q || q.laeuft) return; if (q.wait) clearTimeout(q.wait); q.wait = null; if (amSchreiben >= 4) return; amSchreiben++; q.laeuft = true; let fehler = null, fertig = null;
   try {
     const ref = db.doc(pfad(rel)), s = await frist(ref.get()), stand = s.exists ? klon(s.data()) : null;
     if (q.weg) { if (stand && (stand.ts || 0) <= q.ts) await frist(ref.delete()); }
     else { fertig = L.mische(q.neu ? null : stand, q.felder, q.basis); await frist(ref.set(fertig)); }
   } catch (e) { fehler = e; }
-  const jetzt = queue.get(rel); if (jetzt) jetzt.laeuft = false;
+  amSchreiben--; const jetzt = queue.get(rel); if (jetzt) jetzt.laeuft = false;
   if (!fehler) {
     if (jetzt === q) { queue.delete(rel); if (fertig) { uebernimm(rel, fertig); render(); } } else { if (jetzt && fertig && !jetzt.weg) jetzt.basis = Object.fromEntries(Object.keys(jetzt.basis || {}).map(k => [k, q.felder[k] ?? fertig[k] ?? ''])); schreibe(rel); }
     sichere(); if (warnArt === 'speichern' && ![...queue.values()].some(x => x.n)) warn('');
   } else if (jetzt) {
     jetzt.n = (jetzt.n || 0) + 1;
-    warn(fehler?.code === 'quota_exceeded' ? 'Der Speicher ist voll. Sichere deine Daten unter „Mehr“.' : 'Noch nicht gespeichert. Lass die App offen, sie versucht es weiter.', 'speichern');
+    warn(fehler?.code === 'quota_exceeded' ? 'Der Speicher ist voll. Sichere deine Daten unter „Mehr“.' : fehler?.code === 'invalid_argument' ? 'Ein Text ist zu lang zum Speichern. Kürz ihn.' : 'Noch nicht gespeichert. Lass die App offen, sie versucht es weiter.', 'speichern');
     jetzt.wait = setTimeout(() => schreibe(rel), Math.min(60000, 3000 * 2 ** (jetzt.n - 1)));
   }
-  status();
+  weiter(); status();
 }
 /* Neuer Stand aus der Datenbank, eigene offene Änderungen liegen obenauf. */
 function uebernimm(rel, stand) {
@@ -282,16 +285,17 @@ async function frage(turns, onText, signal) {
   /* Kommt zwei Minuten lang nichts, bricht die App von selbst ab. */
   const innen = new AbortController(); signal.addEventListener('abort', () => innen.abort()); let uhr, r;
   const wache = new Promise((_, f) => { uhr = () => { clearTimeout(uhr.t); uhr.t = setTimeout(() => { f({ code: 'zeit' }); innen.abort(); }, 120000); }; uhr(); });
-  try { r = await Promise.race([sample([{ role: 'user', content: kopf }, ...turns], { cache: false, modelTier: 'complex', signal: innen.signal, onText: ({ text }) => { uhr(); if (!innen.signal.aborted) onText(text); } }), wache]); } finally { clearTimeout(uhr.t); }
+  try { r = await Promise.race([sample([{ role: 'user', content: kopf }, ...turns], { cache: false, modelTier: 'complex', signal: innen.signal, onText: ({ text }) => { uhr(); if (!innen.signal.aborted) onText(/^\s*Thinking(…|\.\.\.)?\s*$/.test(text) ? '' : text); } }), wache]); } finally { clearTimeout(uhr.t); }
   const z = L.zerlege(r?.text || ''); if (!z.text.trim() && !z.aufgaben.length) throw { code: 'leer' };
   const gut = z.aufgaben.filter(a => a.datum >= iso(jetzt) && a.datum <= plus(iso(jetzt), 60)); if (z.aufgaben.length && !gut.length) z.kaputt = true; z.aufgaben = gut;
   if (r.truncated && !z.aufgaben.length) z.kaputt = true; if (r.truncated) z.text += '\n\nDie Antwort war zu lang und wurde gekürzt.';
   return { ...z, ohneKal: !!profil.kalender && !kal, pruef: L.pruefe(z.text, { wissen, tage: tl(), aufgaben: al(), heute: iso(jetzt) }) };
 }
 const alsAufgaben = (xs, quelle) => xs.map(a => { const id = uid(); return put('aufgaben', id, { id, ...a, status: 'offen', grund: '', quelle }); });
+let urteilFehler = null; // bleibt stehen, bis es klappt: wer eine Minute wegschaut, verpasst einen kurzen Hinweis
 async function urteilen() {
   allesSichern(); const d = tag, t = TB(d); if (busy || !L.hatInhalt(t)) return;
-  const ctl = new AbortController(); busy = { art: 'urteil', tag: d, ctl, text: '' }; render();
+  const ctl = new AbortController(); busy = { art: 'urteil', tag: d, ctl, text: '' }; urteilFehler = null; render();
   $('#urteilbox').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   try {
     const r = await frage([{ role: 'user', content: `Urteile über meinen Tagebucheintrag vom ${L.lang(d)}. Nimm das Format für einen Tagebucheintrag. Vergleich ihn mit meinen Zielen und den Tagen davor. Die Aufgaben gelten ab jetzt, nicht für die Vergangenheit. Dein Block ersetzt alle offenen Aufgaben aus früheren Urteilen, die noch vor mir liegen. Nimm auf, was weiter gelten soll.` }], x => { if (busy) { busy.text = x; if (view === 'heute') rUrteil(true); } }, ctl.signal);
@@ -300,7 +304,7 @@ async function urteilen() {
     if (r.aufgaben.length && !not) for (const a of al()) if (/^urteil-/.test(a.quelle || '') && a.status === 'offen' && !a.kal && (a.datum > h0 || a.datum === h0 && (a.von ? a.von > uhr : a.quelle === 'urteil-' + d))) weg('aufgaben', a.id);
     if (!not) alsAufgaben(r.aufgaben.filter(n => !al().some(a => a.status === 'offen' && a.kal && a.datum === n.datum && (a.von === n.von || a.titel === n.titel))), 'urteil-' + d);
     put('urteile', d, { datum: d, text: r.text, pruef: r.pruef, stand: L.abdruck(t), kaputt: r.kaputt, ohneKal: r.ohneKal });
-  } catch (e) { if (e?.code !== 'cancelled') toast(kiFehler(e)); }
+  } catch (e) { if (e?.code !== 'cancelled') { urteilFehler = { tag: d, text: kiFehler(e) }; if (view !== 'heute' || tag !== d) toast('Urteil: ' + kiFehler(e)); } }
   busy = null; render();
 }
 const NOT = () => h('div', { class: 'not' }, h('h2', {}, 'Bist du gerade sicher?'), h('p', {}, 'Das klingt schwer. Du musst da nicht allein durch.'), h('p', {}, 'In akuter Gefahr: ', h('a', { href: 'tel:112' }, '112'), '. Zum Reden, kostenlos und rund um die Uhr: Telefonseelsorge ', h('a', { href: 'tel:08001110111' }, '0800 1110111'), '.'));
@@ -311,7 +315,7 @@ function rUrteil(nurText) {
   $('#leiste').hidden = !unten; setze($('#leiste'), unten ? hol : null);
   setze(box, L.notfall(t.text) ? NOT() : null,
     laeuft ? [h('h2', {}, 'Urteil'), h('div', { class: 'rede', id: 'lauf' }, busy.text ? rede(L.ohneBlock(busy.text)) : h('p', { class: 'leer punkte' }, 'Liest Ziele und Tagebuch. Das dauert bis zu einer Minute')), knopf('Stoppen', () => busy?.ctl.abort())]
-      : [unten ? null : hol,
+      : [urteilFehler?.tag === tag ? h('p', { class: 'achtung', role: 'alert', id: 'urteilfehler' }, urteilFehler.text) : null, unten ? null : hol,
         !u ? h('p', { class: 'leer' }, da ? 'Der Stratege liest deinen Tag, sagt was richtig und falsch war und gibt dir höchstens drei Aufgaben pro Tag.' : 'Tipp zuerst etwas ein. Ein Feld genügt.') : null,
         u ? [h('h2', {}, 'Urteil'), neu ? h('p', { class: 's' }, 'Du hast den Eintrag danach geändert. Dieses Urteil passt vielleicht nicht mehr.') : null, h('div', { class: 'rede' }, rede(u.text)), pruefZeile(u.pruef), u.ohneKal ? h('p', { class: 's' }, 'Ohne deinen Google Kalender erstellt, er war nicht erreichbar.') : null, u.kaputt ? h('p', { class: 'achtung' }, 'Die Aufgaben kamen nicht lesbar an. Deine alten bleiben stehen. Hol das Urteil noch einmal oder trag sie unten selbst ein.') : null,
           h('div', { class: 'row' }, knopf('Nachfragen', () => { go('agent'); $('#say').focus(); }), neu ? null : knopf('Noch einmal urteilen', urteilen, '', { disabled: !!busy }))] : null],
@@ -415,7 +419,7 @@ function zielDialog(z) {
 let zeitWahl = '';
 function rMehr() {
   const box = $('#mehr'); if (box.childElementCount && box.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  const text = (k, label, rows, hilfe, ph) => { let stand = profil[k] || ''; const t = tippe(h('textarea', { rows, value: profil[k] || '', placeholder: ph }), v => { if (v !== stand) { const b = stand; stand = v; putProfil({ [k]: v }, { [k]: b }); } if (k === 'termine') pr(); }); return [feld('m-' + k, label, t), hilfe ? h('p', { class: 's' }, hilfe) : null]; };
+  const text = (k, label, rows, hilfe, ph) => { let stand = profil[k] || ''; const t = tippe(h('textarea', { rows, maxlength: 20000, value: profil[k] || '', placeholder: ph }), v => { if (v !== stand) { const b = stand; stand = v; putProfil({ [k]: v }, { [k]: b }); } if (k === 'termine') pr(); }); return [feld('m-' + k, label, t), hilfe ? h('p', { class: 's' }, hilfe) : null]; };
   const fehler = h('p', { class: 'achtung' }), pr = () => { const f = L.leseTermine($('#m-termine')?.value ?? profil.termine).fehler; fehler.textContent = f.length ? 'Diese Zeilen versteht die App nicht: ' + f.join(' | ') : ''; };
   setze(box, h('div', { class: 'kopf' }, h('h1', {}, 'Mehr')),
     h('section', {}, h('h2', {}, 'Was der Agent über dich weiß'), h('p', { class: 's' }, 'Speichert beim Tippen.'), text('vorrang', 'Was geht vor?', 3), text('termine', 'Feste Termine und Klausuren', 8, 'Eine Zeile pro Termin. Die App legt nichts darauf und zählt die Tage bis zur nächsten Klausur.', 'Mo 10:00-12:00 Vorlesung\n01.03.2027 09:00-11:00 Prüfung'), fehler, feld('m-faecher', 'Fächer, mit Komma getrennt', tippe(h('input', { value: profil.faecher || '' }), v => putProfil({ faecher: v }))), text('notizen', 'Sonst noch wichtig', 6)),
@@ -507,10 +511,11 @@ const langsam = setTimeout(() => !bereit && warn('Das Laden dauert ungewöhnlich
 /* Was beim letzten Mal nicht mehr angekommen ist. */
 let altIch = null;
 try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x?.o) { altIch = x.ich; for (const [k, q] of Object.entries(x.o)) { queue.set(k, { ...q, n: 0 }); if (!q.weg) uebernimm(k, null); } } } catch { /* nichts da */ }
+textRein(); /* gleich zeigen, auch ohne Netz: sonst schreibt man den Text ein zweites Mal */
 async function startDb() {
   const [d, u] = await Promise.all([use('db'), use('user')]); let id = null; try { id = await u?.id(); } catch { /* kein Nutzer */ }
   if (!d || !id) { clearTimeout(langsam); bereit = nurAnsehen = true; warn('Hier wird nichts gespeichert. Öffne die App in der Claude-App oder auf claude.ai.'); return render(); }
-  if (altIch && altIch !== id) { for (const k of queue.keys()) { const [, art, x] = k.split('/'); speicher[art]?.delete(x); } queue.clear(); profil = {}; msgs = []; }
+  if (altIch && altIch !== id) { for (const k of queue.keys()) { const [, art, x] = k.split('/'); speicher[art]?.delete(x); } queue.clear(); profil = {}; msgs = []; if (ta.value === textStand) textRein(); }
   ich = id; db = d; const fehlt = new Set(['tage', 'ziele', 'aufgaben', 'urteile', 'profil', 'chat']);
   sichere(); try { const e = JSON.parse(localStorage.getItem('marmor-entwurf') || 'null'); if (e?.ich === id && !say.value) say.value = e.text; } catch { /* egal */ }
   for (const rel of queue.keys()) schreibe(rel);
@@ -537,6 +542,6 @@ const agentDa = fetch('agent.json').then(r => r.json()).then(a => { agent = a; w
 const sampleDa = use('sample').then(s => { sample = s; fuellenKnopf(); });
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => { allesSichern(); return { view, tag, tagGewaehlt, say: say.value }; });
-const los = s => { s = s || {}; if (L.okDatum(s.tag) && s.tagGewaehlt) { tag = s.tag; tagGewaehlt = true; } if (s.say) { say.value = s.say; } go(VIEWS.some(([k]) => k === s.view) ? s.view : 'heute'); };
+const los = s => { s = s || {}; if (L.okDatum(s.tag) && s.tagGewaehlt) { tag = s.tag; tagGewaehlt = true; textRein(); } if (s.say) { say.value = s.say; } go(VIEWS.some(([k]) => k === s.view) ? s.view : 'heute'); };
 hot?.ready ? hot.ready(los) : los(hot?.data);
 startDb(); startMic();

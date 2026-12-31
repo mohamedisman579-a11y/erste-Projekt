@@ -27,7 +27,7 @@
           <button type="button" id="wink" class="mehrlink" hidden></button>
           <p id="alttag" hidden><span>Du änderst einen alten Tag.</span><button type="button">Zu heute</button></p>
           <label class="gross" for="text">Was war heute? Ein Satz reicht.</label>
-          <div class="textbox"><textarea id="text" rows="3" placeholder="Zum Beispiel: 1 Stunde Mathe, 7 Stunden geschlafen, kein Training, zu lange am Handy."></textarea><button type="button" class="btn sq" id="mic" aria-label="Diktieren" hidden></button></div>
+          <div class="textbox"><textarea id="text" maxlength="40000" rows="3" placeholder="Zum Beispiel: 1 Stunde Mathe, 7 Stunden geschlafen, kein Training, zu lange am Handy."></textarea><button type="button" class="btn sq" id="mic" aria-label="Diktieren" hidden></button></div>
           <div class="row" id="unten"><button type="button" class="btn" id="fuellen" hidden>Felder aus dem Satz ausfüllen</button><small id="gespeichert" role="status"></small></div>
           <div id="reihen"></div>
         </section>
@@ -48,7 +48,7 @@
   <section class="view" id="v-agent" hidden>
     <div id="log" aria-live="polite"><div class="mitte"><div id="hallo"><h1>Frag den Strategen.</h1><p>Er kennt deine Ziele und dein Tagebuch. Er schont dich nicht und belegt jede Kritik.</p></div><div id="msgs"></div></div></div>
     <div id="ask"><div class="mitte"><div id="chips"></div>
-      <form id="form"><textarea id="say" rows="1" aria-label="Nachricht an den Agenten" placeholder="Deine Frage"></textarea><button class="btn p sq" id="send" aria-label="Senden"></button></form></div></div>
+      <form id="form"><textarea id="say" maxlength="20000" rows="1" aria-label="Nachricht an den Agenten" placeholder="Deine Frage"></textarea><button class="btn p sq" id="send" aria-label="Senden"></button></form></div></div>
   </section>
   <section class="view" id="v-mehr" hidden><div class="mitte schmal" id="mehr"></div></section>
 </main>
