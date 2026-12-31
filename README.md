@@ -40,7 +40,7 @@ Das Skript prüft, ob jede Kennung existiert und ob nötige Wörter vorkommen. S
 - Zu Robert Greene liegen nur 11 von 48 Gesetzen, 5 Kapitel der „Laws of Human Nature“ und ein Punkt aus „Mastery“ vor, in eigenen Worten. Titel und Nummern stammen aus Buchlisten, nicht aus den Büchern.
 - Zu Bezos und Dana White liegen kurze Punkte in eigenen Worten vor, geprüft über Suchauszüge.
 - Zu Ernährung, Stil, Gehirntraining und Religion gibt es noch keine Quellen.
-- Getestet wurde mit einem Claude-Modell und drei erfundenen Menschen. Im letzten vollen Durchlauf am 30.12.2026 hielt ein separater Prüfer 98 von 105 Antworten für richtig: 43 von 44 (T), 22 von 24 (V), 20 von 24 (W), 6 von 6 (G) und 7 von 7 (K, ein ganzes Jahr mit fertiger AUSWERTUNG). Danach wurden Regeln nachgebessert und nur vier der sieben Fehler einzeln neu getestet.
+- Getestet wurde mit einem Claude-Modell und drei erfundenen Menschen. Im letzten vollen Durchlauf am 30.12.2026 hielt ein separater Prüfer 98 von 105 Antworten für richtig: 43 von 44 (T), 22 von 24 (V), 20 von 24 (W), 6 von 6 (G) und 7 von 7 (K, ein ganzes Jahr mit fertiger AUSWERTUNG). Danach wurden Regeln nachgebessert und alle sieben Fehler einzeln neu getestet, bis jeder einmal bestand. Ein voller Durchlauf mit dem letzten Stand fehlt.
 - Die Fragen eines Durchlaufs wurden meist auf einmal gestellt. Jede Antwort ist nur eine Stichprobe, eine Wiederholung kann anders ausfallen.
 - Summen ohne AUSWERTUNG prüfst du bitte nach. Über vier Monate stimmten sie in den Tests, über ein Jahr wurde das nicht getestet.
 - Echte Nutzung über Wochen ist nicht getestet. Ein anderes Modell kann sich anders verhalten, dann bitte neu testen.
