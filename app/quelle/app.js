@@ -27,7 +27,7 @@ const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* ---------- Zustand ---------- */
 const tage = new Map(), ziele = new Map(), aufgaben = new Map(), urteile = new Map();
-let profil = {}, msgs = [], agent = null, wissen = new Map();
+let profil = {}, msgs = [], geleert = 0, agent = null, wissen = new Map();
 let view = 'heute', tag = L.tagebuchTag(new Date()), tagGewaehlt = false, monat = tag.slice(0, 7), suche = '';
 let db = null, ich = null, bereit = false, nurAnsehen = false, sample = null, mcp = null, kal = null, kalFehler = '';
 let busy = null, geldAuf = false, andere = null, felderBusy = false;
@@ -53,7 +53,7 @@ function sichere() {
 }
 function persist(rel, felder, basis) {
   const alt = queue.get(rel) || { n: 0 }, ts = Date.now();
-  const q = felder === null ? { weg: true, ts } : { felder: { ...(alt.weg ? {} : alt.felder), ...felder, ts }, ts, basis: alt.felder && !alt.weg ? alt.basis ?? basis : basis, neu: alt.weg || alt.neu };
+  const q = felder === null ? { weg: true, ts } : { felder: { ...(alt.weg ? {} : alt.felder), ...felder, ts, ...(felder.haken && !alt.weg ? { haken: { ...alt.felder?.haken, ...felder.haken } } : {}) }, ts, basis: { ...basis, ...(alt.weg ? {} : alt.basis) }, neu: alt.weg || alt.neu };
   if (alt.wait) clearTimeout(alt.wait);
   queue.set(rel, { ...q, n: alt.n, laeuft: alt.laeuft }); sichere(); schreibe(rel); status();
 }
@@ -67,7 +67,7 @@ async function schreibe(rel) {
   } catch (e) { fehler = e; }
   const jetzt = queue.get(rel); if (jetzt) jetzt.laeuft = false;
   if (!fehler) {
-    if (jetzt === q) { queue.delete(rel); if (fertig) uebernimm(rel, fertig); } else { if (jetzt && fertig && !jetzt.weg) jetzt.basis = fertig.text; schreibe(rel); }
+    if (jetzt === q) { queue.delete(rel); if (fertig) uebernimm(rel, fertig); } else { if (jetzt && fertig && !jetzt.weg) jetzt.basis = Object.fromEntries(Object.keys(jetzt.basis || {}).map(k => [k, q.felder[k] ?? fertig[k] ?? ''])); schreibe(rel); }
     sichere(); if (warnArt === 'speichern' && ![...queue.values()].some(x => x.n)) warn('');
   } else if (jetzt) {
     jetzt.n = (jetzt.n || 0) + 1;
@@ -81,7 +81,7 @@ function uebernimm(rel, stand) {
   const q = queue.get(rel); let o = q?.weg ? null : q ? L.mische(q.neu ? null : stand, q.felder, q.basis) : stand;
   if (rel === 'profil') { if (o) profil = klon(o); return; }
   const [, art, id] = rel.split('/');
-  if (art === 'chat') { if (o && busy?.art !== 'chat') msgs = klon(o.messages || []); return; }
+  if (art === 'chat') { if (o && busy?.art !== 'chat') { msgs = klon(o.messages || []); geleert = o.geleert || 0; } return; }
   const m = speicher[art]; if (!m) return;
   if (art === 'tage' && o) o = { ...LEER(id), ...klon(o) };
   o ? m.set(id, o) : m.delete(id);
@@ -92,12 +92,12 @@ const gleich = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 function put(art, id, o, basis) {
   o = klon(o); delete o.ts; const alt = speicher[art].get(id) || (art === 'tage' ? LEER(id) : {}), diff = {};
   for (const k of new Set([...Object.keys(o), ...Object.keys(alt)])) if (k !== 'ts' && !gleich(o[k], alt[k])) diff[k] = o[k] ?? null;
-  if (art === 'tage') diff.datum = id;
+  if (art === 'tage') { diff.datum = id; if (diff.haken) diff.haken = Object.fromEntries([...new Set([...Object.keys(o.haken || {}), ...Object.keys(alt.haken || {})])].filter(k => !!o.haken?.[k] !== !!alt.haken?.[k]).map(k => [k, !!o.haken?.[k]])); }
   o.ts = Date.now(); speicher[art].set(id, o); persist('lists/' + art + '/' + id, speicher[art] === tage || Object.keys(alt).length ? diff : o, basis); return o;
 }
 function weg(art, id) { speicher[art].delete(id); persist('lists/' + art + '/' + id, null); }
-function putProfil(o) { o = klon(o); profil = { ...profil, ...o }; persist('profil', o); }
-const putChat = () => persist('lists/chat/aktuell', { messages: klon(msgs.slice(-40)) });
+function putProfil(o, basis) { o = klon(o); profil = { ...profil, ...o }; persist('profil', o, basis); }
+const putChat = () => persist('lists/chat/aktuell', { messages: klon(msgs), geleert });
 /* Felder, die beim Tippen gespeichert werden. */
 const offeneFelder = new Map();
 function tippe(el, sichern) { const los = () => { clearTimeout(offeneFelder.get(los)); offeneFelder.delete(los); sichern(el.value); }; el.addEventListener('input', () => { clearTimeout(offeneFelder.get(los)); offeneFelder.set(los, setTimeout(los, 800)); }); el.addEventListener('blur', () => offeneFelder.has(los) && los()); return el; }
@@ -111,9 +111,8 @@ function toast(text, zurueck) { const b = $('#toast'); setze(b, h('span', {}, te
 
 /* ---------- Navigation ---------- */
 const VIEWS = [['heute', 'Heute', 'heute'], ['tagebuch', 'Tagebuch', 'buch'], ['ziele', 'Ziele', 'ziel'], ['agent', 'Agent', 'chat'], ['mehr', 'Mehr', 'mehr']];
-for (const [k, l, i] of VIEWS) $('nav').append(h('button', { type: 'button', 'data-v': k, onclick: () => go(k) }, icon(i), l));
+for (const [k, l, i] of VIEWS) $('nav').append(h('button', { type: 'button', 'data-v': k, onclick() { if (k === 'heute' && tag !== L.tagebuchTag(new Date())) wechsle(L.tagebuchTag(new Date())); go(k); } }, icon(i), l));
 function go(v) {
-  if (v === 'heute' && view !== 'heute' && !tagGewaehlt) tag = L.tagebuchTag(new Date());
   const neu = v !== view; view = v;
   for (const [k] of VIEWS) { $('#v-' + k).hidden = k !== v; const b = $(`nav [data-v=${k}]`); k === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }
   if (neu && v === 'mehr') $('#mehr').replaceChildren();
@@ -142,6 +141,7 @@ function rHeute() {
   $('#frist').textContent = !bereit ? 'Deine Daten werden geladen.' : f ? (bis === 0 ? 'Heute: ' : bis === 1 ? 'Morgen: ' : `Noch ${bis} Tage: `) + f.was : !ziele.size ? 'Trag zuerst unter „Ziele“ ein, was du 2027 erreichen willst.' : '';
   mauer(); rOffen(); rReihen(); rUrteil(); status();
   $('#fragetag').textContent = tag === h0 ? 'Wie war dein Tag?' : tag === plus(h0, -1) ? 'Wie war gestern?' : 'Wie war der ' + lang(tag, { day: 'numeric', month: 'long', year: 'numeric' }) + '?';
+  $('#alttag').hidden = tag >= plus(h0, -1); $('#eintrag').classList.toggle('alt', tag < plus(h0, -1));
   const opt = [[plus(h0, -1), 'Gestern'], [h0, 'Heute']]; if (!opt.some(o => o[0] === tag)) opt.unshift([tag, L.kurz(tag)]);
   setze($('#tagwahl'), opt.map(([d, l]) => h('button', { type: 'button', 'data-k': 'tag' + l, 'aria-pressed': String(d === tag), onclick() { wechsle(d); render(); } }, l)));
 }
@@ -149,7 +149,7 @@ function rHeute() {
 function mauer() {
   const box = $('#mauer'), w = Math.round(box.clientWidth); if (!w) return;
   const jahr = Math.max(2027, new Date().getFullYear()), von = jahr + '-01-01', n = L.tageZwischen(von, jahr + 1 + '-01-01'), h0 = heute(), eins = L.hauptziel([...ziele.values()]);
-  const sp = w < 520 ? 28 : w < 800 ? 41 : 53, reihen = Math.ceil(n / sp), g = 2, bw = (w - g * sp) / (sp + .5), bh = Math.max(8, Math.min(15, bw * .66));
+  const sp = w < 520 ? 37 : w < 800 ? 46 : 53, reihen = Math.ceil(n / sp), g = 2, bw = (w - g * sp) / (sp + .5), bh = Math.max(7, Math.min(13, bw * .66));
   let s = '', marmor = 0;
   for (let i = 0; i < n; i++) {
     const d = plus(von, i), t = tage.get(d), da = L.hatInhalt(t), r = Math.floor(i / sp), x = (i % sp) * (bw + g) + (r % 2 ? bw / 2 + g / 2 : 0), y = r * (bh + g);
@@ -163,6 +163,7 @@ function mauer() {
     : `${plural(marmor, 'Tag', 'Tage')} von ${n} aus Marmor. ${eins ? `Ganz weiß heißt: gearbeitet an „${eins.titel}“.` : ''}`;
   $('#mauertext').textContent = text; box.setAttribute('aria-label', 'Mauer aus ' + n + ' Ziegeln, einer pro Tag. ' + text);
 }
+$('#alttag button').onclick = () => { wechsle(L.tagebuchTag(new Date())); render(); };
 $('#mauer').onclick = e => { const d = e.target.getAttribute?.('data-d'); if (d && d <= heute()) zeigeTag(d); };
 new ResizeObserver(() => view === 'heute' && mauer()).observe($('#mauer'));
 
@@ -174,29 +175,35 @@ function zahlReihe(k, titel, einheit) {
   return h('div', { class: 'reihe' }, h('b', {}, titel, einheit ? h('span', {}, einheit) : null),
     h('div', { class: 'wahl', role: 'group', 'aria-label': titel },
       st.map(x => h('button', { type: 'button', 'data-k': k + x, 'aria-pressed': String(x === v), onclick: () => { andere = null; setzeWert(k, x === v ? null : x); } }, zeig(x))),
-      andere === k ? h('input', { id: 'andere', inputmode: 'decimal', 'aria-label': titel + ', genauer Wert' + (minuten ? ' in Minuten' : ' in Stunden'), placeholder: minuten ? 'Minuten' : 'Stunden', onkeydown(e) { if (e.key === 'Enter') e.target.blur(); }, onblur(e) { const n = L.leseZahl(e.target.value), max = minuten ? 1440 : 24; andere = null; if (n === null && !e.target.value.trim()) return render(); if (n === null || n > max) { toast(`Bitte eine Zahl von 0 bis ${max}.`); return render(); } setzeWert(k, minuten ? Math.round(n) : n, d); } })
+      andere === k ? h('input', { id: 'andere', 'aria-label': titel + ', genauer Wert' + (minuten ? ' in Minuten' : ' in Stunden'), placeholder: minuten ? 'Minuten' : 'Stunden', onkeydown(e) { if (e.key === 'Enter') e.target.blur(); }, onblur(e) { const n = L.leseDauer(e.target.value, minuten ? 'min' : 'std'); andere = null; if (n === null && !e.target.value.trim()) return render(); if (n === null || n > 1440) { toast(minuten ? 'Bitte eine Zeit, zum Beispiel 90 oder 1:30.' : 'Bitte eine Zeit, zum Beispiel 7,5 oder 7:30.'); return render(); } setzeWert(k, minuten ? n : Math.round(n / .6) / 100, d); } })
         : h('button', { type: 'button', 'data-k': k + 'a', onclick() { andere = k; render(); $('#andere').focus(); } }, 'Andere')));
 }
 function rReihen() {
   if ($('#reihen').contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   const t = T(), faecher = String(profil.faecher || '').split(',').map(x => x.trim()).filter(Boolean), haken = zl().filter(z => z.metrik === 'haken' && !z.fertig);
-  const d = tag, geld = (k, l) => { const nimm = (s, laut) => { const n = L.leseZahl(s); if (n === null && s.trim()) { if (laut) toast('Bitte nur eine Zahl eintragen, zum Beispiel 16.500.'); return; } if ((tage.get(d)?.[k] ?? null) !== n) { const x = TB(d); x[k] = n; put('tage', d, x); } }; return h('label', {}, l, tippe(h('input', { id: 'geld-' + k, inputmode: 'decimal', value: t[k] == null ? '' : L.zahl(t[k]), onchange: e => nimm(e.target.value, true) }), s => nimm(s))); };
+  const d = tag, geld = (k, l) => { const nimm = (s, laut) => { const n = L.leseZahl(s, true); if (n === null && s.trim()) { if (laut) toast('Das ist keine Zahl. Gespeichert bleibt der alte Wert. Schreib zum Beispiel 16.500.'); return; } if (laut && n !== null) $('#geld-' + k).value = L.zahl(n); if ((tage.get(d)?.[k] ?? null) !== n) { const x = TB(d); x[k] = n; put('tage', d, x); } }; return h('label', {}, l, tippe(h('input', { id: 'geld-' + k, inputmode: 'decimal', value: t[k] == null ? '' : L.zahl(t[k]), onchange: e => nimm(e.target.value, true) }), s => nimm(s))); };
   setze($('#reihen'),
     (() => { const r = zahlReihe('lernen', 'Gelernt'); if ((t.lernen || 0) > 0 && faecher.length) r.append(h('div', { class: 'wahl klein', role: 'group', 'aria-label': 'Fächer' }, faecher.map(f => h('button', { type: 'button', 'data-k': 'f' + f, 'aria-pressed': String((t.faecher || []).includes(f)), onclick() { const x = klon(T()); x.faecher = (x.faecher || []).includes(f) ? x.faecher.filter(y => y !== f) : [...(x.faecher || []), f]; put('tage', tag, x); render(); } }, f)))); return r; })(),
     (() => { const r = zahlReihe('business', 'Business'); r.append(geldAuf || t.umsatz != null || t.kosten != null ? h('div', { class: 'geld', style: 'margin-top:12px' }, geld('umsatz', 'Umsatz in $'), geld('kosten', 'Kosten in $')) : h('div', { class: 'wahl klein' }, h('button', { type: 'button', onclick() { geldAuf = true; render(); $('#geld-umsatz').focus(); } }, 'Umsatz oder Kosten eintragen'))); return r; })(),
     zahlReihe('schlaf', 'Schlaf letzte Nacht', 'Stunden'), zahlReihe('handy', 'Handy', 'Stunden'),
     h('div', { class: 'reihe' }, h('b', {}, 'Training'), h('div', { class: 'wahl', role: 'group', 'aria-label': 'Training' }, [[true, 'Ja'], [false, 'Nein']].map(([v, l]) => h('button', { type: 'button', 'data-k': 'tr' + l, 'aria-pressed': String(t.training === v), onclick: () => setzeWert('training', t.training === v ? null : v) }, l)))),
-    haken.length ? h('div', { class: 'reihe' }, h('b', {}, 'Auch gemacht'), h('div', { class: 'wahl', role: 'group', 'aria-label': 'Auch gemacht' }, haken.map(z => h('button', { type: 'button', 'data-k': 'h' + z.id, 'aria-pressed': String(!!t.haken?.[z.id]), onclick() { const x = klon(T()); x.haken = { ...x.haken }; x.haken[z.id] ? delete x.haken[z.id] : x.haken[z.id] = true; put('tage', tag, x); render(); } }, z.kurz || z.titel)))) : null);
+    haken.length ? h('div', { class: 'reihe' }, h('b', {}, 'Auch gemacht'), h('div', { class: 'wahl', role: 'group', 'aria-label': 'Auch gemacht' }, haken.map(z => h('button', { type: 'button', 'data-k': 'h' + z.id, 'aria-pressed': String(!!t.haken?.[z.id]), onclick() { const x = klon(T()); x.haken = { ...x.haken }; x.haken[z.id] ? delete x.haken[z.id] : x.haken[z.id] = true; put('tage', tag, x); render(); } }, z.kurz || z.titel)))) : null,
+    (() => { const xs = al().filter(a => a.datum === tag && a.status !== 'offen' && a.id !== fragtGrund); return xs.length ? h('div', { class: 'reihe' }, h('b', {}, 'Aufgaben an diesem Tag'), xs.map(a => h('button', { type: 'button', class: 'zeile', 'data-k': 'erl' + a.id, onclick: () => aufgabeDialog(a) }, h('b', {}, a.status === 'ja' ? 'Geschafft' : 'Nicht geschafft'), h('span', {}, a.titel)))) : null; })(),
+    L.hatInhalt(t) ? h('button', { type: 'button', class: 'mehrlink rot', onclick: tagLoeschen }, 'Diesen Eintrag löschen') : null);
   fuellenKnopf();
+}
+function tagLoeschen() {
+  allesSichern(); micAus(); const d = tag, t = tage.get(d), u = urteile.get(d); if (!t) return; weg('tage', d); if (u) weg('urteile', d); textRein(); render();
+  toast('Eintrag gelöscht.', () => { put('tage', d, t); if (u) put('urteile', d, u); if (tag === d) textRein(); render(); });
 }
 /* Der Text wird beim Tippen gespeichert, mit kurzer Pause. */
 let textT = null, textTag = null, textStand = '';
 const ta = $('#text');
 function textRein() { textStand = T().text || ''; textTag = tag; if (ta.value !== textStand) ta.value = textStand; }
 function schliesseText() { if (textT) { clearTimeout(textT); sichereText(); } }
-function sichereText() { textT = null; const d = textTag || tag, t = TB(d), basis = textStand; if (ta.value === basis) return; t.text = ta.value; textStand = ta.value; put('tage', d, t, basis); if (d === tag) render(); }
+function sichereText() { textT = null; const d = textTag || tag, t = TB(d), basis = textStand; if (ta.value === basis) return; t.text = ta.value; textStand = ta.value; put('tage', d, t, { text: basis }); if (d === tag) render(); }
 let zuletztGetippt = 0;
-ta.oninput = () => { zuletztGetippt = Date.now(); textTag ||= tag; clearTimeout(textT); textT = setTimeout(sichereText, 700); fuellenKnopf(); const u = $('[data-k=urteil]'); if (u && ta.value.trim() && bereit && !busy) u.disabled = false; };
+ta.oninput = () => { zuletztGetippt = Date.now(); textTag ||= tag; clearTimeout(textT); textT = setTimeout(sichereText, 700); fuellenKnopf(); const u = $('[data-k=urteil]'); if (u?.disabled && ta.value.trim() && bereit && !busy) rUrteil(); };
 ta.onblur = schliesseText;
 document.addEventListener('visibilitychange', () => { if (document.hidden) allesSichern(); else neuerTag(true); });
 addEventListener('pagehide', allesSichern);
@@ -219,8 +226,9 @@ $('#fuellen').onclick = async () => {
 const GRUENDE = ['Keine Lust', 'Keine Zeit', 'Handy', 'Vergessen', 'Krank'];
 let fragtGrund = null, alteAuf = false, alleAuf = false; const detail = new Set();
 const reihenfolge = (a, b) => a.datum.localeCompare(b.datum) || (a.von || '99').localeCompare(b.von || '99');
+/* Bis 4 Uhr nachts zählt eine Aufgabe von gestern noch als aktuell. */
 function rOffen() {
-  const h0 = heute(), offen = al().filter(a => a.status === 'offen').sort(reihenfolge), jetzt = offen.filter(a => a.datum === h0), alt = offen.filter(a => a.datum < h0), spaeter = offen.filter(a => a.datum > h0), grund = aufgaben.get(fragtGrund);
+  const h0 = L.tagebuchTag(new Date()), offen = al().filter(a => a.status === 'offen').sort(reihenfolge), jetzt = offen.filter(a => a.datum >= h0 && a.datum <= heute()), alt = offen.filter(a => a.datum < h0), spaeter = offen.filter(a => a.datum > heute()), grund = aufgaben.get(fragtGrund);
   const zeile = a => h('button', { type: 'button', class: 'zeile', onclick: () => aufgabeDialog(a) }, h('b', {}, nah(a.datum) + (a.von ? ', ' + a.von : '')), h('span', {}, a.titel));
   setze($('#offen'), !offen.length && !grund ? null : [h('h2', {}, 'Dein Befehl'), grund ? aufgabeKarte(grund) : null, jetzt.map(aufgabeKarte),
     alt.length === 1 || alteAuf ? alt.map(aufgabeKarte) : alt.length ? h('div', { class: 'karte' }, h('h3', {}, `${alt.length} alte Aufgaben ohne Rückmeldung`), h('p', {}, 'Sei ehrlich: Hast du sie gemacht?'), h('div', { class: 'row' }, knopf('Keine geschafft', () => { const vor = alt.map(klon); for (const a of alt) put('aufgaben', a.id, { ...a, status: 'nein' }); render(); toast('Notiert.', () => { for (const a of vor) put('aufgaben', a.id, a); render(); }); }), knopf('Einzeln ansehen', () => { alteAuf = true; render(); }))) : null,
@@ -228,9 +236,9 @@ function rOffen() {
 }
 function aufgabeKarte(a) {
   if (a.id === fragtGrund) return h('div', { class: 'karte fertig' }, h('h3', {}, a.titel), h('p', {}, 'Warum nicht? Der Agent plant dann anders.'),
-    h('div', { class: 'wahl' }, GRUENDE.map(g => h('button', { type: 'button', onclick() { fragtGrund = null; put('aufgaben', a.id, { ...(aufgaben.get(a.id) || a), grund: g }); render(); toast('Notiert.'); } }, g)), h('button', { type: 'button', onclick() { fragtGrund = null; render(); } }, 'Ohne Grund')));
-  const vor = a.datum < heute(), hin = vor ? '' : L.aufgabeHinweis(a, new Date(), termine(), kal || []);
-  const fertig = s => { const alt = a; put('aufgaben', a.id, { ...a, status: s, grund: '' }); if (s === 'nein') fragtGrund = a.id; render(); if (s === 'ja') toast('Geschafft. Der Agent sieht das.', () => { put('aufgaben', a.id, alt); render(); }); };
+    h('div', { class: 'wahl' }, GRUENDE.map((g, i) => h('button', { type: 'button', 'data-k': 'grund' + i, onclick() { fragtGrund = null; put('aufgaben', a.id, { ...(aufgaben.get(a.id) || a), grund: g }); render(); toast('Notiert.'); } }, g)), h('button', { type: 'button', onclick() { fragtGrund = null; render(); } }, 'Ohne Grund')), h('button', { type: 'button', class: 'mehrlink', onclick() { fragtGrund = null; put('aufgaben', a.id, { ...(aufgaben.get(a.id) || a), status: 'offen', grund: '' }); render(); } }, 'Vertippt, zurück'));
+  const vor = a.datum < L.tagebuchTag(new Date()), hin = vor ? '' : L.aufgabeHinweis(a, new Date(), termine(), kal || []);
+  const fertig = s => { const alt = a; put('aufgaben', a.id, { ...a, status: s, grund: '' }); if (s === 'nein') fragtGrund = a.id; render(); if (s === 'nein') $('[data-k=grund0]')?.focus({ preventScroll: true }); if (s === 'ja') toast('Geschafft. Der Agent sieht das.', () => { put('aufgaben', a.id, alt); render(); }); };
   return h('div', { class: 'karte' }, h('div', { class: 'wann' }, `${nah(a.datum)}${a.von ? ', ' + a.von + ' Uhr' : ''}, ${a.dauer} Min`), h('h3', {}, a.titel),
     a.einstieg ? h('p', {}, h('b', {}, 'Einstieg: '), a.einstieg) : null,
     !(a.wenndann || a.ergebnis) ? null : detail.has(a.id) ? [a.wenndann ? h('p', {}, a.wenndann) : null, a.ergebnis ? h('p', { class: 's' }, 'Nachweis: ' + a.ergebnis) : null] : h('button', { type: 'button', class: 'mehrlink', 'data-k': 'det' + a.id, onclick() { detail.add(a.id); render(); } }, 'Mehr dazu'),
@@ -242,18 +250,21 @@ function aufgabeKarte(a) {
 const feld = (id, label, el) => { el.id = id; return h('label', { for: id }, label, el); };
 function dialog(titel, felder, speichern, loeschen) {
   const d = $('#dlg'); d.setAttribute('aria-label', titel);
-  setze(d, h('form', { novalidate: true, onsubmit(e) { e.preventDefault(); const f = speichern(id => $('#' + id).value); if (!f) { d.close(); return render(); } const [id, text] = f; $('#dlgfehler').textContent = text; for (const x of d.querySelectorAll('[aria-invalid]')) x.removeAttribute('aria-invalid'); $('#' + id).setAttribute('aria-invalid', 'true'); $('#' + id).focus(); } }, h('h2', {}, titel), felder, h('p', { id: 'dlgfehler', class: 'achtung', role: 'alert' }),
+  let neu = false; d.oncancel = e => { if (neu) { e.preventDefault(); $('#dlgfehler').textContent = 'Noch nicht gespeichert. Tipp auf Speichern oder Abbrechen.'; } };
+  setze(d, h('form', { novalidate: true, oninput() { neu = true; }, onsubmit(e) { e.preventDefault(); const f = speichern(id => $('#' + id).value); if (!f) { d.close(); return render(); } const [id, text] = f; $('#dlgfehler').textContent = text; for (const x of d.querySelectorAll('[aria-invalid]')) x.removeAttribute('aria-invalid'); $('#' + id).closest('details')?.setAttribute('open', ''); $('#' + id).setAttribute('aria-invalid', 'true'); $('#' + id).focus(); } }, h('h2', {}, titel), felder, h('p', { id: 'dlgfehler', class: 'achtung', role: 'alert' }),
     h('div', { class: 'fuss' }, loeschen ? knopf('Löschen', () => { d.close(); loeschen(); render(); }, 'red') : h('span', {}), h('div', { class: 'row' }, knopf('Abbrechen', () => d.close()), h('button', { class: 'btn p' }, 'Speichern')))));
   d.showModal();
 }
 function aufgabeDialog(a) {
-  dialog('Aufgabe ändern', [feld('a-titel', 'Aufgabe', h('input', { value: a.titel })), h('div', { class: 'geld' }, feld('a-datum', 'Datum', h('input', { type: 'date', value: a.datum })), feld('a-von', 'Uhrzeit', h('input', { type: 'time', value: a.von }))), feld('a-dauer', 'Dauer in Minuten', h('input', { type: 'number', min: 5, max: 480, value: a.dauer })), a.kal ? h('p', { class: 's' }, 'Der Termin im Google Kalender ändert sich nicht mit. Den änderst du dort.') : null],
-    g => { const t = g('a-titel').trim(); if (!t) return ['a-titel', 'Der Name der Aufgabe fehlt.']; if (!L.okDatum(g('a-datum'))) return ['a-datum', 'Das Datum fehlt.']; put('aufgaben', a.id, { ...(aufgaben.get(a.id) || a), titel: t, datum: g('a-datum'), von: g('a-von'), dauer: Math.max(5, Math.min(480, +g('a-dauer') || 30)) }); },
-    () => { weg('aufgaben', a.id); toast('Aufgabe gelöscht', () => { put('aufgaben', a.id, a); render(); }); });
+  const neu = !a; a = a || { id: uid(), titel: '', datum: heute(), von: '', dauer: 30, status: 'offen', grund: '', quelle: 'selbst' };
+  const stand = h('select', {}, [['offen', 'Offen'], ['ja', 'Geschafft'], ['nein', 'Nicht geschafft']].map(([k, l]) => h('option', { value: k }, l))); stand.value = a.status;
+  dialog(neu ? 'Eigene Aufgabe' : 'Aufgabe ändern', [feld('a-titel', 'Aufgabe', h('input', { value: a.titel })), h('div', { class: 'geld' }, feld('a-datum', 'Datum', h('input', { type: 'date', value: a.datum })), feld('a-von', 'Uhrzeit', h('input', { type: 'time', value: a.von }))), feld('a-dauer', 'Dauer in Minuten', h('input', { type: 'number', min: 5, max: 480, value: a.dauer })), neu ? null : feld('a-stand', 'Stand', stand), a.kal ? h('p', { class: 's' }, 'Der Termin im Google Kalender ändert sich nicht mit. Den änderst du dort.') : null],
+    g => { const t = g('a-titel').trim(); if (!t) return ['a-titel', 'Der Name der Aufgabe fehlt.']; if (!L.okDatum(g('a-datum'))) return ['a-datum', 'Das Datum fehlt.']; const s = stand.value; put('aufgaben', a.id, { ...(aufgaben.get(a.id) || a), titel: t, datum: g('a-datum'), von: g('a-von'), dauer: Math.max(5, Math.min(480, +g('a-dauer') || 30)), status: s, grund: s === 'nein' ? a.grund || '' : '' }); },
+    neu ? null : () => { weg('aufgaben', a.id); toast('Aufgabe gelöscht', () => { put('aufgaben', a.id, a); render(); }); });
 }
 
 /* ---------- Agent ---------- */
-const kiFehler = e => ({ not_granted: 'Du hast der App nicht erlaubt, Claude zu nutzen. Lade sie neu und erlaube es.', rate_limited: e?.reason === 'usage_limit' ? 'Dein Claude-Kontingent ist gerade aufgebraucht. Eintragen geht trotzdem.' : 'Zu viele Anfragen auf einmal. Warte kurz und versuch es dann noch einmal.', session_expired: 'Du bist abgemeldet. Melde dich bei Claude neu an.', sampling_disabled: 'Claude ist für dein Konto hier nicht verfügbar.', refused: 'Darauf hat der Agent keine Antwort gegeben. Formulier es anders.', prompt_too_large: 'Das war zu viel Text auf einmal.', lokal: 'Der Agent läuft nur in der Claude-App oder auf claude.ai.' }[e?.code] || 'Die Antwort ist abgebrochen. Versuch es noch einmal.');
+const kiFehler = e => ({ not_granted: 'Du hast der App nicht erlaubt, Claude zu nutzen. Lade sie neu und erlaube es.', rate_limited: e?.reason === 'usage_limit' ? 'Dein Claude-Kontingent ist gerade aufgebraucht. Eintragen geht trotzdem.' : 'Zu viele Anfragen auf einmal. Warte kurz und versuch es dann noch einmal.', session_expired: 'Du bist abgemeldet. Melde dich bei Claude neu an.', sampling_disabled: 'Claude ist für dein Konto hier nicht verfügbar.', refused: 'Darauf hat der Agent keine Antwort gegeben. Formulier es anders.', prompt_too_large: 'Das war zu viel Text auf einmal.', leer: 'Es kam keine Antwort an. Versuch es noch einmal.', zeit: 'Der Agent hat zu lange nicht geantwortet. Versuch es noch einmal.', lokal: 'Der Agent läuft nur in der Claude-App oder auf claude.ai.' }[e?.code] || 'Die Antwort ist abgebrochen. Versuch es noch einmal.');
 async function frage(turns, onText, signal) {
   if (!sample) await Promise.race([sampleDa, new Promise(f => signal.addEventListener('abort', f))]);
   if (signal.aborted) throw { code: 'cancelled' };
@@ -262,8 +273,13 @@ async function frage(turns, onText, signal) {
   if (profil.kalender) await ladeKalender();
   if (signal.aborted) throw { code: 'cancelled' };
   const jetzt = new Date(), kopf = L.baueKontext({ agent, ziele: zl(), profil, tage: tl(), aufgaben: al(), jetzt, kalender: profil.kalender ? kal : null });
-  const r = await sample([{ role: 'user', content: kopf }, ...turns], { cache: false, modelTier: 'complex', signal, onText: ({ text }) => onText(text) });
-  const z = L.zerlege(r.text); if (r.truncated) z.text += '\n\nDie Antwort war zu lang und wurde gekürzt.';
+  /* Kommt zwei Minuten lang nichts, bricht die App von selbst ab. */
+  const innen = new AbortController(); signal.addEventListener('abort', () => innen.abort()); let uhr, r;
+  const wache = new Promise((_, f) => { uhr = () => { clearTimeout(uhr.t); uhr.t = setTimeout(() => { f({ code: 'zeit' }); innen.abort(); }, 120000); }; uhr(); });
+  try { r = await Promise.race([sample([{ role: 'user', content: kopf }, ...turns], { cache: false, modelTier: 'complex', signal: innen.signal, onText: ({ text }) => { uhr(); if (!innen.signal.aborted) onText(text); } }), wache]); } finally { clearTimeout(uhr.t); }
+  const z = L.zerlege(r?.text || ''); if (!z.text.trim() && !z.aufgaben.length) throw { code: 'leer' };
+  const gut = z.aufgaben.filter(a => a.datum >= iso(jetzt) && a.datum <= plus(iso(jetzt), 60)); if (z.aufgaben.length && !gut.length) z.kaputt = true; z.aufgaben = gut;
+  if (r.truncated) z.text += '\n\nDie Antwort war zu lang und wurde gekürzt.';
   return { ...z, ohneKal: !!profil.kalender && !kal, pruef: L.pruefe(z.text, { wissen, tage: tl(), aufgaben: al(), heute: iso(jetzt) }) };
 }
 const alsAufgaben = (xs, quelle) => xs.map(a => { const id = uid(); return put('aufgaben', id, { id, ...a, status: 'offen', grund: '', quelle }); });
@@ -273,7 +289,7 @@ async function urteilen() {
   $('#urteilbox').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   try {
     const r = await frage([{ role: 'user', content: `Urteile über meinen Tagebucheintrag vom ${L.lang(d)}. Nimm das Format für einen Tagebucheintrag. Vergleich ihn mit meinen Zielen und den Tagen davor. Die Aufgaben gelten ab jetzt, nicht für die Vergangenheit.` }], x => { if (busy) { busy.text = x; if (view === 'heute') rUrteil(true); } }, ctl.signal);
-    for (const a of al()) if (a.quelle === 'urteil-' + d && a.status === 'offen' && !a.kal) weg('aufgaben', a.id);
+    if (!r.kaputt) for (const a of al()) if (a.quelle === 'urteil-' + d && a.status === 'offen' && !a.kal) weg('aufgaben', a.id);
     if (!L.notfall(t.text)) alsAufgaben(r.aufgaben.filter(n => !al().some(a => a.status === 'offen' && a.kal && a.datum === n.datum && a.von === n.von)), 'urteil-' + d);
     put('urteile', d, { datum: d, text: r.text, pruef: r.pruef, stand: L.abdruck(t), kaputt: r.kaputt, ohneKal: r.ohneKal });
   } catch (e) { if (e?.code !== 'cancelled') toast(kiFehler(e)); }
@@ -283,12 +299,15 @@ const NOT = () => h('div', { class: 'not' }, h('h2', {}, 'Bist du gerade sicher?
 function rUrteil(nurText) {
   if (nurText && busy?.tag === tag && $('#lauf')) { setze($('#lauf'), rede(L.ohneBlock(busy.text))); return; }
   const box = $('#urteilbox'), t = T(), u = urteile.get(tag), laeuft = busy?.art === 'urteil' && busy.tag === tag, da = L.hatInhalt(t), neu = u && L.abdruck(t) !== u.stand;
+  const text = da || !!ta.value.trim(), hol = !laeuft && (!u || neu) ? knopf(u ? 'Neues Urteil holen' : 'Urteil holen', urteilen, 'p g', { 'data-k': 'urteil', disabled: !text || !!busy || !bereit }) : null, unten = hol && text && matchMedia('(max-width:700px)').matches;
+  $('#leiste').hidden = !unten; setze($('#leiste'), unten ? hol : null);
   setze(box, L.notfall(t.text) ? NOT() : null,
     laeuft ? [h('h2', {}, 'Urteil'), h('div', { class: 'rede', id: 'lauf' }, busy.text ? rede(L.ohneBlock(busy.text)) : h('p', { class: 'leer punkte' }, 'Liest Ziele und Tagebuch. Das dauert bis zu einer Minute')), knopf('Stoppen', () => busy?.ctl.abort())]
-      : [!u || neu ? knopf(u ? 'Neues Urteil holen' : 'Urteil holen', urteilen, 'p g', { 'data-k': 'urteil', disabled: !(da || ta.value.trim()) || !!busy || !bereit }) : null,
+      : [unten ? null : hol,
         !u ? h('p', { class: 'leer' }, da ? 'Der Stratege liest deinen Tag, sagt was richtig und falsch war und gibt dir höchstens drei Aufgaben.' : 'Tipp zuerst etwas ein. Ein Feld genügt.') : null,
-        u ? [h('h2', {}, 'Urteil'), neu ? h('p', { class: 's' }, 'Du hast den Eintrag danach geändert. Dieses Urteil passt vielleicht nicht mehr.') : null, h('div', { class: 'rede' }, rede(u.text)), pruefZeile(u.pruef), u.ohneKal ? h('p', { class: 's' }, 'Ohne deinen Google Kalender erstellt, er war nicht erreichbar.') : null, u.kaputt ? h('p', { class: 'achtung' }, 'Die Aufgaben kamen nicht lesbar an. Hol das Urteil noch einmal oder trag sie selbst ein.') : null,
-          h('div', { class: 'row' }, knopf('Nachfragen', () => { go('agent'); $('#say').focus(); }), neu ? null : knopf('Noch einmal urteilen', urteilen, '', { disabled: !!busy }))] : null]);
+        u ? [h('h2', {}, 'Urteil'), neu ? h('p', { class: 's' }, 'Du hast den Eintrag danach geändert. Dieses Urteil passt vielleicht nicht mehr.') : null, h('div', { class: 'rede' }, rede(u.text)), pruefZeile(u.pruef), u.ohneKal ? h('p', { class: 's' }, 'Ohne deinen Google Kalender erstellt, er war nicht erreichbar.') : null, u.kaputt ? h('p', { class: 'achtung' }, 'Die Aufgaben kamen nicht lesbar an. Deine alten bleiben stehen. Hol das Urteil noch einmal oder trag sie unten selbst ein.') : null,
+          h('div', { class: 'row' }, knopf('Nachfragen', () => { go('agent'); $('#say').focus(); }), neu ? null : knopf('Noch einmal urteilen', urteilen, '', { disabled: !!busy }))] : null],
+    h('button', { type: 'button', class: 'mehrlink', 'data-k': 'eigene', onclick: () => aufgabeDialog(null) }, 'Eigene Aufgabe eintragen'));
 }
 const pruefZeile = p => !p ? null : p.meldungen?.length ? h('div', { class: 'pruef schlecht' }, p.meldungen.map(m => h('p', {}, m))) : p.ohne ? h('p', { class: 'pruef' }, 'Diese Antwort nennt keinen Beleg. Nimm sie als Meinung.') : p.belege ? h('p', { class: 'pruef' }, `${p.belege === 1 ? '1 Beleg gefunden, es gibt ihn' : p.belege + ' Belege gefunden, es gibt sie alle'}. Tipp auf eine Kennung, um die Quelle zu lesen.`) : null;
 /* Baut Text aus der Antwort ohne HTML. Quellen werden antippbar. */
@@ -305,37 +324,40 @@ function rede(text) {
   return out;
 }
 function zeigeQuelle(id) {
-  const q = wissen.get(id), d = $('#dlg'), sauber = q.satz.replace(/\*\*/g, ''), teile = sauber.split(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/); d.setAttribute('aria-label', 'Quelle ' + id);
+  const q = wissen.get(id), d = $('#dlg'), sauber = q.satz.replace(/\*\*/g, ''), teile = (d.oncancel = null, sauber).split(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/); d.setAttribute('aria-label', 'Quelle ' + id);
   setze(d, h('form', { method: 'dialog' }, h('h2', {}, q.titel), h('p', {}, teile.map((x, i) => i % 3 === 1 ? h('a', { href: teile[i + 1], target: '_blank', rel: 'noopener', style: 'color:var(--main)' }, x) : i % 3 === 2 ? null : x)), q.zitat ? h('blockquote', { lang: 'en' }, q.zitat) : null, h('div', { class: 'fuss' }, h('small', {}, 'Kennung ' + id), h('button', { class: 'btn p' }, 'Schließen'))));
   d.showModal();
 }
 const CHIPS = [['Was soll ich jetzt tun?', 'Was soll ich jetzt tun?'], ['Urteil über die Woche', 'Urteile ehrlich über meine letzten 7 Tage: was war richtig, was falsch, was muss ich ändern?'], ['Wo belüge ich mich?', 'Wo passen meine Worte und mein Verhalten nicht zusammen? Belege es.'], ['Was hält mich auf?', 'Was verhindert meine Ziele am meisten, und wie schalte ich es aus?'], ['Tipp für heute', 'Gib mir einen einzigen Tipp, der mir heute am meisten bringt, mit Begründung.']];
 for (const [l, q] of CHIPS) $('#chips').append(h('button', { type: 'button', onclick: () => ask(q) }, l));
 $('#send').append(icon('send'));
+const entwurf = () => { try { say.value ? localStorage.setItem('marmor-entwurf', JSON.stringify({ ich, text: say.value })) : localStorage.removeItem('marmor-entwurf'); } catch { /* egal */ } };
 const runter = force => { const l = $('#log'); if (force || l.scrollHeight - l.scrollTop - l.clientHeight < 140) l.scrollTop = msgs.length ? l.scrollHeight : 0; };
 function rAgent() {
   $('#log').setAttribute('aria-busy', String(busy?.art === 'chat'));
   const zeichen = busy?.art === 'chat' ? 'stop' : 'send'; if ($('#send').dataset.i !== zeichen) { $('#send').dataset.i = zeichen; setze($('#send'), icon(zeichen)); } $('#send').setAttribute('aria-label', busy?.art === 'chat' ? 'Stoppen' : 'Senden');
+  $(msgs.length ? '#ask .mitte' : '#hallo').contains($('#chips')) || (msgs.length ? $('#ask .mitte').prepend($('#chips')) : $('#hallo').append($('#chips')));
   for (const b of $('#chips').children) b.disabled = !!busy || !bereit;
   setze($('#msgs'), msgs.map(m => h('div', { class: 'msg ' + m.role }, m.not ? NOT() : null,
     m.role === 'user' ? h('div', { class: 'rede' }, m.text) : m.text ? h('div', { class: 'rede' }, rede(L.ohneBlock(m.text))) : null,
     busy?.m === m && !m.text ? h('p', { class: 'leer punkte' }, 'Liest Ziele und Tagebuch') : null, m.fehler ? h('p', { class: 'achtung' }, m.fehler) : null, pruefZeile(m.pruef), m.kaputt ? h('p', { class: 'achtung' }, 'Die Aufgaben kamen nicht lesbar an. Bitte ihn, sie noch einmal zu geben.') : null,
     m.aufgaben?.length ? h('div', { class: 'karte' }, h('h3', {}, plural(m.aufgaben.length, 'Aufgabe', 'Aufgaben')), m.aufgaben.map(a => h('p', {}, `${nah(a.datum)}${a.von ? ', ' + a.von + ' Uhr' : ''}, ${a.dauer} Min: ${a.titel}`)), m.uebernommen ? h('small', {}, 'Übernommen, steht unter „Heute“.') : h('div', { class: 'row' }, knopf('Übernehmen', () => { alsAufgaben(m.aufgaben, 'chat'); m.uebernommen = true; putChat(); render(); toast('Übernommen. Steht unter „Heute“ bei deinem Befehl.'); }, 'p'))) : null)),
-    msgs.length && !busy ? knopf('Neues Gespräch', () => { const alt = msgs; msgs = []; putChat(); render(); toast('Gespräch geleert', () => { msgs = alt; putChat(); render(); }); }, '', { style: 'margin-top:20px' }) : null);
+    msgs.length >= L.MAX_CHAT ? h('p', { class: 's', style: 'margin-top:16px' }, `Die App behält die letzten ${L.MAX_CHAT} Nachrichten.`) : null,
+    msgs.length && !busy ? knopf('Neues Gespräch', () => { const alt = msgs; msgs = []; geleert = Date.now(); putChat(); render(); toast('Gespräch geleert', () => { const t = Date.now(); msgs = alt.map((m, i) => ({ ...m, t: t + i })); putChat(); render(); }); }, '', { style: 'margin-top:20px' }) : null);
 }
 async function ask(text) {
   text = text.trim(); if (!text || busy || !bereit) return; allesSichern();
-  const m = { role: 'bot', text: '' }; msgs.push({ role: 'user', text }, m); if (L.notfall(text)) m.not = true;
+  const t = Date.now(), m = { id: uid(), t: t + 1, role: 'bot', text: '' }; msgs.push({ id: uid(), t, role: 'user', text }, m); if (L.notfall(text)) m.not = true;
   const ctl = new AbortController(); busy = { art: 'chat', m, ctl }; putChat(); render(); runter(true);
   const turns = msgs.slice(0, -1).slice(-16).filter(x => x.text).map((x, i, alle) => ({ role: x.role === 'user' ? 'user' : 'assistant', content: x.text.slice(0, i === alle.length - 1 ? 20000 : 3000) })); while (turns[0]?.role === 'assistant') turns.shift();
   try { const r = await frage(turns, x => { m.text = x; if (view === 'agent' && !gedrueckt) { rAgent(); runter(); } }, ctl.signal); m.text = r.text; m.pruef = r.pruef; m.kaputt = r.kaputt; m.aufgaben = m.not ? [] : r.aufgaben; }
   catch (e) { if (e?.code === 'refused') m.text = ''; m.text = L.ohneBlock(m.text); m.fehler = e?.code === 'cancelled' ? 'Gestoppt.' : kiFehler(e); }
-  busy = null; msgs = msgs.slice(-40); putChat(); render(); if (view === 'agent') runter();
+  busy = null; putChat(); render(); if (view === 'agent') runter();
 }
 const say = $('#say'), wachse = () => { say.style.height = 'auto'; say.style.height = Math.min(160, say.scrollHeight + 3) + 'px'; };
-say.oninput = wachse;
+say.oninput = () => { wachse(); entwurf(); };
 say.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(min-width:701px)').matches) { e.preventDefault(); $('#form').requestSubmit(); } };
-$('#form').onsubmit = e => { e.preventDefault(); if (busy?.art === 'chat') return busy.ctl.abort(); if (busy) return toast('Einen Moment, das Urteil läuft noch.'); if (!bereit) return toast('Einen Moment, deine Daten laden noch.'); const v = say.value; if (!v.trim()) return; say.value = ''; wachse(); ask(v); };
+$('#form').onsubmit = e => { e.preventDefault(); if (busy?.art === 'chat') return busy.ctl.abort(); if (busy) return toast('Einen Moment, das Urteil läuft noch.'); if (!bereit) return toast('Einen Moment, deine Daten laden noch.'); const v = say.value; if (!v.trim()) return; say.value = ''; wachse(); entwurf(); ask(v); };
 
 /* ---------- Tagebuch ---------- */
 function rTagebuch() {
@@ -345,7 +367,7 @@ function rTagebuch() {
   $('#monat').hidden = !!q;
   setze($('#monat'), h('div', { class: 'kopf' }, h('h2', {}, L.MONAT[m - 1] + ' ' + y), h('div', { class: 'row' }, knopf(icon('left'), () => geh(-1), 'sq', { 'aria-label': 'Monat zurück', 'data-k': 'mz' }), knopf(icon('right'), () => geh(1), 'sq', { 'aria-label': 'Monat vor', 'data-k': 'mv', disabled: monat >= h0.slice(0, 7) }))),
     h('div', { class: 'kal' }, ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => h('span', {}, x)), Array.from({ length: vorn }, () => h('span', {})), Array.from({ length: n }, (_, i) => { const d = monat + '-' + p2(i + 1), t = tage.get(d), da = L.hatInhalt(t); return h('button', { type: 'button', class: (da ? (L.amZielGearbeitet(t, eins) ? 'gut' : 'da') : '') + (d === h0 ? ' heute' : ''), disabled: d > h0, 'aria-label': lang(d) + (da ? L.amZielGearbeitet(t, eins) ? ', mit Eintrag, am wichtigsten Ziel gearbeitet' : ', mit Eintrag' : ', kein Eintrag'), onclick: () => zeigeTag(d) }, i + 1); })), h('p', { class: 's', style: 'margin-top:10px' }, 'Rot: aufgeschrieben. Weiß mit Rand: ' + (eins ? `an „${eins.titel}“ gearbeitet.` : 'am wichtigsten Ziel gearbeitet.')));
-  const xs = tl().filter(L.hatInhalt).filter(t => q ? L.tagZeile(t, zl()).toLowerCase().includes(q) || (urteile.get(t.datum)?.text || '').toLowerCase().includes(q) : t.datum.startsWith(monat)).sort((a, b) => b.datum.localeCompare(a.datum));
+  const xs = tl().filter(L.hatInhalt).filter(t => q ? [lang(t.datum), L.lang(t.datum), t.text, zeile(t), urteile.get(t.datum)?.text].join('\n').toLowerCase().includes(q) : t.datum.startsWith(monat)).sort((a, b) => b.datum.localeCompare(a.datum));
   setze($('#liste'), !xs.length ? h('p', { class: 'leer' }, !bereit ? 'Wird geladen.' : q ? 'Kein Eintrag passt zu deiner Suche.' : 'In diesem Monat steht noch nichts. Tipp auf einen Tag, um ihn nachzutragen.') : xs.slice(0, 100).map(t => h('button', { type: 'button', class: 'tag', onclick: () => zeigeTag(t.datum) }, h('h3', {}, gross(lang(t.datum))), (t.text || '').trim() ? h('p', {}, t.text) : null, h('p', { class: 's' }, zeile(t)))));
 }
 const zeile = t => [t.lernen != null ? 'Gelernt ' + (t.lernen ? L.dauer(t.lernen) : 'nichts') + (t.faecher?.length ? ' (' + t.faecher.join(', ') + ')' : '') : '', t.business ? 'Business ' + L.dauer(t.business) : '', t.schlaf != null ? 'Schlaf ' + L.zahl(t.schlaf) + ' Std' : '', t.handy != null ? 'Handy ' + L.zahl(t.handy) + ' Std' : '', t.training === true ? 'Training' : t.training === false ? 'kein Training' : '', t.umsatz ? 'Umsatz ' + L.zahl(t.umsatz) + ' $' : '', ...zl().filter(z => t.haken?.[z.id]).map(z => z.kurz || z.titel), (() => { const x = al().filter(a => a.datum === t.datum), j = x.filter(a => a.status === 'ja').length; return x.length ? `${j} von ${plural(x.length, 'Aufgabe', 'Aufgaben')} geschafft` : ''; })(), urteile.has(t.datum) ? 'mit Urteil' : ''].filter(Boolean).join(', ');
@@ -353,11 +375,12 @@ $('#suche').oninput = e => { suche = e.target.value; rTagebuch(); };
 
 /* ---------- Ziele ---------- */
 function rZiele() {
-  const xs = zl(), h0 = heute(), schieb = (i) => { const n = [...xs]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; n.forEach((z, j) => { if (z.platz !== j) put('ziele', z.id, { ...z, platz: j }); }); render(); };
+  const xs = zl(), h0 = heute(), schieb = (i) => { const n = [...xs]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; n.forEach((z, j) => { if (z.platz !== j) put('ziele', z.id, { ...z, platz: j }); }); render(); const id = xs[i].id; ($(`[data-k="auf${id}"]`) || $(`[data-k="stift${id}"]`))?.focus({ preventScroll: true }); };
   setze($('#ziele'), !xs.length ? h('p', { class: 'leer' }, bereit ? 'Noch keine Ziele. Leg das wichtigste zuerst an.' : 'Wird geladen.') : xs.map((z, i) => {
     const f = L.fortschritt(z, tl(), h0), tg = L.okDatum(z.frist) ? L.tageZwischen(h0, z.frist) : null, offen = f.anteil === null && (!z.metrik || z.metrik === 'keine') && !z.messbar;
-    return h('div', { class: 'ziel' + (i ? '' : ' eins') }, h('div', {}, h('h3', {}, z.titel), z.messbar ? h('p', { class: 's' }, z.messbar) : null), h('div', { class: 'btns' }, i ? knopf(icon('auf'), () => schieb(i), 'sq', { 'aria-label': 'Wichtiger machen: ' + z.titel, 'data-k': 'auf' + z.id }) : null, knopf(icon('stift'), () => zielDialog(z), 'sq', { 'aria-label': 'Ziel ändern: ' + z.titel })),
-      h('p', { class: 's' }, [offen ? 'Noch nicht messbar. Trag ein, woran du es merkst.' : f.text !== z.messbar ? f.text : '', tg === null ? '' : tg < 0 ? 'Frist vorbei' : tg === 0 ? 'Frist heute' : `Noch ${plural(tg, 'Tag', 'Tage')} bis ${L.lang(z.frist)}`].filter(Boolean).join('. ')),
+    if (z.fertig) return h('div', { class: 'ziel erreicht' }, h('div', {}, h('h3', {}, z.titel), h('p', { class: 's' }, 'Erreicht am ' + L.lang(z.fertig))), h('div', { class: 'btns' }, knopf(icon('stift'), () => zielDialog(z), 'sq', { 'aria-label': 'Ziel ändern: ' + z.titel })));
+    return h('div', { class: 'ziel' + (i ? '' : ' eins') }, h('div', {}, h('h3', {}, z.titel), z.messbar ? h('p', { class: 's' }, z.messbar) : null), h('div', { class: 'btns' }, i ? knopf(icon('auf'), () => schieb(i), 'sq', { 'aria-label': 'Wichtiger machen: ' + z.titel, 'data-k': 'auf' + z.id }) : null, knopf(icon('stift'), () => zielDialog(z), 'sq', { 'aria-label': 'Ziel ändern: ' + z.titel, 'data-k': 'stift' + z.id })),
+      h('p', { class: 's' }, [offen ? 'Noch nicht messbar. Trag ein, woran du es merkst.' : f.text !== z.messbar ? f.text : '', tg === null ? '' : tg < 0 ? 'Frist vorbei' : tg === 0 ? 'Frist heute' : `Noch ${plural(tg, 'Tag', 'Tage')} bis ${L.lang(z.frist)}`].filter(Boolean).map(x => x.replace(/\.+$/, '')).join('. ')),
       f.anteil !== null ? h('div', { class: 'bal', role: 'img', 'aria-label': Math.round(f.anteil * 100) + ' Prozent' }, h('i', { style: `width:${f.anteil * 100}%` })) : null);
   }));
   const a = L.imZeitraum(tl(), plus(h0, -6), h0), b = L.imZeitraum(tl(), plus(h0, -13), plus(h0, -7));
@@ -372,8 +395,9 @@ function zielDialog(z) {
   const soll = feld('z-soll', 'Zielwert', h('input', { inputmode: 'decimal', value: z.soll == null ? '' : L.zahl(z.soll) })), kurz = feld('z-kurz', 'Kurzer Name für den Haken im Tagebuch', h('input', { value: z.kurz || '', maxlength: 24 }));
   const passe = () => { soll.hidden = wahl.value === 'keine'; kurz.hidden = wahl.value !== 'haken'; soll.firstChild.textContent = 'Zielwert, ' + L.METRIK[wahl.value].einheit; };
   passe();
-  dialog(neu ? 'Neues Ziel' : 'Ziel ändern', [feld('z-titel', 'Was willst du erreichen?', h('input', { value: z.titel })), feld('z-messbar', 'Woran merkst du, dass du es geschafft hast?', h('input', { value: z.messbar || '' })), feld('z-frist', 'Bis wann?', h('input', { type: 'date', value: z.frist || '' })), feld('z-metrik', 'Woraus rechnet die App den Stand?', wahl), soll, kurz, feld('z-notiz', 'Notiz für den Agenten', h('textarea', { rows: 2, value: z.notiz || '' }))],
-    g => { const titel = g('z-titel').trim(); if (!titel) return ['z-titel', 'Schreib noch, was du erreichen willst.']; const s = L.leseZahl(g('z-soll')); if (s === null && g('z-soll').trim() && wahl.value !== 'keine') return ['z-soll', 'Der Zielwert muss eine Zahl sein.'];
+  const erreicht = neu ? null : knopf(z.fertig ? 'Doch noch nicht erreicht' : 'Ziel erreicht', () => { const war = z.fertig || null; put('ziele', z.id, { ...(ziele.get(z.id) || z), fertig: war ? null : heute() }); $('#dlg').close(); render(); toast(war ? 'Das Ziel läuft wieder.' : 'Erreicht. Gut gemacht.', () => { put('ziele', z.id, { ...ziele.get(z.id), fertig: war }); render(); }); });
+  dialog(neu ? 'Neues Ziel' : 'Ziel ändern', [erreicht, feld('z-titel', 'Was willst du erreichen?', h('input', { value: z.titel })), feld('z-frist', 'Bis wann?', h('input', { type: 'date', value: z.frist || '' })), feld('z-messbar', 'Woran merkst du, dass du es geschafft hast?', h('input', { value: z.messbar || '' })), h('details', { open: !neu }, h('summary', {}, 'Messen und Notiz'), h('div', {}, feld('z-metrik', 'Woraus rechnet die App den Stand?', wahl), soll, kurz, feld('z-notiz', 'Notiz für den Agenten', h('textarea', { rows: 2, value: z.notiz || '' }))))],
+    g => { const titel = g('z-titel').trim(); if (!titel) return ['z-titel', 'Schreib noch, was du erreichen willst.']; const s = L.leseZahl(g('z-soll'), wahl.value === 'umsatz'); if (s === null && g('z-soll').trim() && wahl.value !== 'keine') return ['z-soll', 'Der Zielwert muss eine Zahl sein.'];
       const id = z.id || uid(), xs = zl(); put('ziele', id, { ...(ziele.get(id) || z), id, nr: z.nr || Math.max(0, ...xs.map(x => x.nr || 0)) + 1, platz: ziele.get(id)?.platz ?? xs.length, titel, messbar: g('z-messbar').trim(), frist: g('z-frist'), metrik: wahl.value, soll: wahl.value === 'keine' ? null : s, kurz: g('z-kurz').trim(), notiz: g('z-notiz').trim() }); },
     neu ? null : () => { weg('ziele', z.id); toast('Ziel gelöscht', () => { put('ziele', z.id, z); render(); }); });
 }
@@ -381,7 +405,7 @@ function zielDialog(z) {
 /* ---------- Mehr ---------- */
 function rMehr() {
   const box = $('#mehr'); if (box.childElementCount && box.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  const text = (k, label, rows, hilfe, ph) => { const t = tippe(h('textarea', { rows, value: profil[k] || '', placeholder: ph }), v => { if (v !== (profil[k] || '')) putProfil({ [k]: v }); if (k === 'termine') pr(); }); return [feld('m-' + k, label, t), hilfe ? h('p', { class: 's' }, hilfe) : null]; };
+  const text = (k, label, rows, hilfe, ph) => { let stand = profil[k] || ''; const t = tippe(h('textarea', { rows, value: profil[k] || '', placeholder: ph }), v => { if (v !== stand) { const b = stand; stand = v; putProfil({ [k]: v }, { [k]: b }); } if (k === 'termine') pr(); }); return [feld('m-' + k, label, t), hilfe ? h('p', { class: 's' }, hilfe) : null]; };
   const fehler = h('p', { class: 'achtung' }), pr = () => { const f = L.leseTermine($('#m-termine')?.value ?? profil.termine).fehler; fehler.textContent = f.length ? 'Diese Zeilen versteht die App nicht: ' + f.join(' | ') : ''; };
   setze(box, h('div', { class: 'kopf' }, h('h1', {}, 'Mehr')),
     h('section', {}, h('h2', {}, 'Was der Agent über dich weiß'), h('p', { class: 's' }, 'Speichert beim Tippen.'), text('vorrang', 'Was geht vor?', 3), text('termine', 'Feste Termine und Klausuren', 8, 'Eine Zeile pro Termin. Die App legt nichts darauf und zählt die Tage bis zur nächsten Klausur.', 'Mo 10:00-12:00 Vorlesung\n01.03.2027 09:00-11:00 Prüfung'), fehler, feld('m-faecher', 'Fächer, mit Komma getrennt', tippe(h('input', { value: profil.faecher || '' }), v => putProfil({ faecher: v }))), text('notizen', 'Sonst noch wichtig', 6)),
@@ -402,16 +426,17 @@ async function sichern() {
 async function laden(e) {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   let o; try { o = JSON.parse(await f.text()); if (o.app !== 'marmor-2027') throw 0; } catch { return toast('Das ist keine Sicherung dieser App.'); }
-  const ohneTs = x => JSON.stringify(Object.entries(x || {}).filter(([k, v]) => k !== 'ts' && v != null && v !== '').sort()), neu = [], anders = [];
+  const ohneTs = x => JSON.stringify(Object.entries(x || {}).filter(([k, v]) => k !== 'ts' && v != null && v !== '' && !(typeof v === 'object' && !Object.keys(v).length)).sort()), neu = [], anders = [];
   const nimm = (art, x, id) => { if (!x || typeof x !== 'object' || typeof id !== 'string' || !/^[\w-]{1,60}$/.test(id)) return; const da = speicher[art].get(id); if (!da) neu.push([art, id, x]); else if (ohneTs(da) !== ohneTs(x)) anders.push([art, id, x]); };
-  for (const x of o.tage || []) if (L.okDatum(x?.datum)) nimm('tage', { ...LEER(x.datum), ...x }, x.datum);
-  for (const x of o.ziele || []) if (x?.titel) nimm('ziele', x, x.id); for (const x of o.aufgaben || []) if (x?.titel && L.okDatum(x.datum)) nimm('aufgaben', x, x.id); for (const x of o.urteile || []) if (L.okDatum(x?.datum)) nimm('urteile', x, x.datum);
-  const p = o.profil && typeof o.profil === 'object' ? o.profil : null, leeresProfil = !['vorrang', 'termine', 'notizen', 'faecher'].some(k => profil[k]), profilAnders = p && !leeresProfil && ohneTs(p) !== ohneTs(profil);
+  const liste = x => Array.isArray(x) ? x.filter(y => y && typeof y === 'object') : [], str = x => typeof x === 'string' ? x : x == null ? '' : String(x), num = x => typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null;
+  for (const x of liste(o.tage)) if (L.okDatum(x.datum)) nimm('tage', { ...LEER(x.datum), text: str(x.text), faecher: Array.isArray(x.faecher) ? x.faecher.filter(f => typeof f === 'string') : [], training: typeof x.training === 'boolean' ? x.training : null, haken: x.haken && typeof x.haken === 'object' && !Array.isArray(x.haken) ? x.haken : {}, ...Object.fromEntries(['lernen', 'business', 'umsatz', 'kosten', 'schlaf', 'handy'].map(k => [k, num(x[k])])) }, x.datum);
+  for (const x of liste(o.ziele)) if (str(x.titel)) nimm('ziele', { ...x, titel: str(x.titel), messbar: str(x.messbar), kurz: str(x.kurz), notiz: str(x.notiz), frist: str(x.frist), soll: num(x.soll), metrik: L.METRIK[x.metrik] ? x.metrik : 'keine', fertig: L.okDatum(x.fertig) ? x.fertig : null }, x.id); for (const x of liste(o.aufgaben)) if (str(x.titel) && L.okDatum(x.datum)) nimm('aufgaben', { ...x, titel: str(x.titel), von: L.okZeit(x.von) ? x.von : '', dauer: num(x.dauer) || 30, status: ['offen', 'ja', 'nein'].includes(x.status) ? x.status : 'offen' }, x.id); for (const x of liste(o.urteile)) if (L.okDatum(x.datum) && typeof x.text === 'string') nimm('urteile', x, x.datum);
+  const p = o.profil && typeof o.profil === 'object' ? { ...o.profil, ...Object.fromEntries(['vorrang', 'termine', 'notizen', 'faecher'].map(k => [k, str(o.profil[k])])) } : null, leeresProfil = !['vorrang', 'termine', 'notizen', 'faecher'].some(k => profil[k]), profilAnders = p && !leeresProfil && ohneTs(p) !== ohneTs(profil);
   const lade = xs => { for (const [art, id, x] of xs) put(art, id, x); };
-  const schluss = n => { if (!msgs.length && Array.isArray(o.gespraech) && o.gespraech.length) { msgs = o.gespraech.filter(m => m && typeof m.text === 'string'); putChat(); } textRein(); $('#mehr').replaceChildren(); render(); toast(n ? `${plural(n, 'Eintrag', 'Einträge')} geladen.` : 'Alles war schon da.'); };
+  const schluss = n => { if (!msgs.length && Array.isArray(o.gespraech) && o.gespraech.length) { geleert = 0; msgs = o.gespraech.filter(m => m && typeof m.text === 'string').map((m, i) => ({ id: uid(), t: Date.now() + i, ...m })); putChat(); } textRein(); $('#mehr').replaceChildren(); render(); toast(n ? `${plural(n, 'Eintrag', 'Einträge')} geladen.` : 'Alles war schon da.'); };
   lade(neu); if (p && leeresProfil) putProfil(p);
   const n = neu.length, k = anders.length + (profilAnders ? 1 : 0); if (!k) return schluss(n);
-  const d = $('#dlg'); d.setAttribute('aria-label', 'Sicherung laden');
+  const d = $('#dlg'); d.oncancel = null; d.setAttribute('aria-label', 'Sicherung laden');
   setze(d, h('form', { onsubmit(e) { e.preventDefault(); lade(anders); if (profilAnders) putProfil(p); d.close(); schluss(n + k); } }, h('h2', {}, plural(k, 'Eintrag weicht ab', 'Einträge weichen ab')), h('p', {}, 'Die Sicherung enthält dort etwas anderes als die App. Willst du die Fassung aus der Sicherung nehmen? Der jetzige Stand geht dann verloren.'),
     h('div', { class: 'fuss' }, knopf('Jetzigen Stand behalten', () => { d.close(); schluss(n); }), h('button', { class: 'btn p' }, 'Aus Sicherung ersetzen'))));
   d.showModal();
@@ -423,7 +448,7 @@ const kalGrund = e => ({ needs_reauth: 'Google Calendar muss neu verbunden werde
 const stapel = r => { const o = []; if (r?.payload && typeof r.payload === 'object') o.push(r.payload); for (const c of r?.content || []) if (c.type === 'text') try { o.push(JSON.parse(c.text)); } catch { /* kein JSON */ } return o; };
 function termin(e) {
   const roh = x => typeof x === 'string' ? x : x?.dateTime || x?.date || ''; const a = roh(e.start ?? e.startTime), b = roh(e.end ?? e.endTime) || a; if (!a || e.status === 'cancelled') return null;
-  const titel = String(e.summary || 'Termin').slice(0, 120); if (e.allDay === true || /^\d{4}-\d\d-\d\d$/.test(a)) return { titel, von: a.slice(0, 10), bis: b.slice(0, 10), ganztags: true };
+  const titel = String(e.summary || 'Termin').slice(0, 120); if (e.allDay === true || /^\d{4}-\d\d-\d\d$/.test(a)) return { titel, von: a.slice(0, 10), bis: b.slice(0, 10) > a.slice(0, 10) ? plus(b.slice(0, 10), -1) : a.slice(0, 10), ganztags: true };
   const x = new Date(a), y = new Date(b); return isNaN(x) || isNaN(y) ? null : { titel, von: iso(x), bis: iso(y), start: hm(x.getHours() * 60 + x.getMinutes()), ende: hm(y.getHours() * 60 + y.getMinutes()) };
 }
 let kalZeit = 0;
@@ -460,6 +485,8 @@ async function startMic() {
   d.onPartial(({ text }) => { if (an) zeig((fest + ' ' + text).trim()); });
   d.onFinal(({ text }) => { fest = (fest + ' ' + text).trim(); if (fuer === tag) zeig(fest); else if (fuer) { const t = TB(fuer); t.text = ((t.text || '') + ' ' + text).trim(); put('tage', fuer, t); } });
   d.onState(({ state }) => { an = state === 'listening'; b.classList.toggle('an', an); b.setAttribute('aria-label', an ? 'Diktat beenden' : 'Diktieren'); });
+  /* Wer selbst tippt, beendet das Diktat. Das Getippte bleibt. */
+  ta.addEventListener('input', () => { if (fuer && an) { fuer = null; micAus(); toast('Diktat beendet, weil du tippst.'); } });
   micAus = () => { if (an) { an = false; Promise.resolve(d.stop()).catch(() => {}); } };
   b.onclick = () => { if (an) return d.stop(); fest = ta.value; fuer = tag; d.start().catch(e => { if (e?.code === 'not_granted') b.hidden = true; }); };
 }
@@ -475,7 +502,8 @@ async function startDb() {
   if (!d || !id) { clearTimeout(langsam); bereit = nurAnsehen = true; warn('Hier wird nichts gespeichert. Öffne die App in der Claude-App oder auf claude.ai.'); return render(); }
   if (altIch && altIch !== id) { for (const k of queue.keys()) { const [, art, x] = k.split('/'); speicher[art]?.delete(x); } queue.clear(); profil = {}; msgs = []; }
   ich = id; db = d; const fehlt = new Set(['tage', 'ziele', 'aufgaben', 'urteile', 'profil', 'chat']);
-  sichere(); for (const rel of queue.keys()) schreibe(rel);
+  sichere(); try { const e = JSON.parse(localStorage.getItem('marmor-entwurf') || 'null'); if (e?.ich === id && !say.value) say.value = e.text; } catch { /* egal */ }
+  for (const rel of queue.keys()) schreibe(rel);
   const frisch = s => !s.metadata?.fromCache;
   const fertig = k => { fehlt.delete(k); if (warnArt === 'netz' && !fehlt.size) warn(''); if (bereit || fehlt.size) return; clearTimeout(langsam); bereit = true; textRein0(); render(); };
   const textRein0 = () => { if (ta.value === textStand && !textT) textRein(); };

@@ -14,20 +14,33 @@ export const MONAT = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Jul
 export const kurz = s => s.slice(8) + '.' + s.slice(5, 7) + '.';
 export const lang = s => kurz(s) + s.slice(0, 4);
 export const zahl = (n, stellen = 2) => n.toLocaleString('de-DE', { maximumFractionDigits: stellen });
-export const dauer = m => m < 60 ? m + ' Min' : zahl(m / 60) + ' Std';
+export const dauer = m => m < 60 ? m + ' Min' : m % 30 ? `${Math.floor(m / 60)} Std ${m % 60} Min` : zahl(m / 60) + ' Std';
 
 /* Bis 4 Uhr nachts gehört ein Eintrag noch zum Vortag. */
 export const tagebuchTag = jetzt => { const h = iso(jetzt); return jetzt.getHours() < 4 ? plus(h, -1) : h; };
 
-/* „1.250,50“, „1250.5“ und „16.500“ werden richtig gelesen, Unsinn ergibt null. */
-export function leseZahl(s) {
-  s = String(s ?? '').replace(/[\s$€]/g, '');
+/* „1.250,50“, „1250.5“ und „16.500“ werden richtig gelesen, Unsinn ergibt null. Bei Geld gilt auch die Schreibweise „16,500“ und „1,250.50“. */
+export function leseZahl(s, geld = false) {
+  s = String(s ?? '').replace(/\s|[$€]|usd|eur(?:o)?|dollar/gi, '');
   if (!s) return null;
+  if (geld && /^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
   if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
   else if (/^\d+,\d+$/.test(s)) s = s.replace(',', '.');
   else if (!/^\d+(\.\d+)?$/.test(s)) return null;
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
+}
+
+/* Zeitangaben: „90“, „90 min“, „1:30“, „1h“, „1,5 Std“, „1 Std 30“. Ergebnis in Minuten. */
+export function leseDauer(s, ohneEinheit) {
+  s = String(s ?? '').trim().toLowerCase(); let m;
+  if ((m = s.match(/^(\d{1,2}):([0-5]\d)(?:\s*(?:h|std\.?|stunden?|uhr))?$/))) return +m[1] * 60 + +m[2];
+  if ((m = s.match(/^(\d{1,2})\s*(?:h|std\.?|stunden?)\s*(?:und\s*)?(\d{1,2})\s*(?:m|min\.?|minuten?)?$/))) return +m[1] * 60 + +m[2];
+  if ((m = s.match(/^([\d.,]+)\s*(h|std\.?|stunden?|m|min\.?|minuten?)?$/))) {
+    const n = leseZahl(m[1]); if (n === null) return null;
+    const stunden = m[2] ? /^[hs]/.test(m[2]) : ohneEinheit === 'std' || /[.,]/.test(m[1]); return Math.round(n * (stunden ? 60 : 1));
+  }
+  return null;
 }
 
 /* ---------- Ziele ---------- */
@@ -41,7 +54,7 @@ export const METRIK = {
   haken: { name: 'Eigener Haken im Tagebuch', einheit: 'Mal pro Woche' },
   keine: { name: 'Nur als Text', einheit: '' },
 };
-export const sortiert = ziele => [...ziele].sort((a, b) => (a.platz ?? 99) - (b.platz ?? 99) || (a.nr ?? 99) - (b.nr ?? 99));
+export const sortiert = ziele => [...ziele].sort((a, b) => !!a.fertig - !!b.fertig || (a.platz ?? 99) - (b.platz ?? 99) || (a.nr ?? 99) - (b.nr ?? 99));
 const da = x => x !== null && x !== undefined;
 const summe = xs => xs.reduce((a, b) => a + b, 0);
 const werte = (tage, k) => tage.map(t => t[k]).filter(da);
@@ -49,17 +62,32 @@ export const imZeitraum = (tage, von, bis) => tage.filter(t => t.datum >= von &&
 export const hatInhalt = t => !!t && (!!(t.text || '').trim() || ['lernen', 'business', 'umsatz', 'kosten', 'training', 'schlaf', 'handy'].some(k => da(t[k])) || Object.values(t.haken || {}).some(Boolean));
 
 /* Das oberste Ziel, an dem die App Arbeit überhaupt erkennen kann. */
-export const hauptziel = ziele => sortiert(ziele).find(z => z.metrik && z.metrik !== 'keine') || null;
+export const hauptziel = ziele => sortiert(ziele).find(z => !z.fertig && z.metrik && z.metrik !== 'keine') || null;
 const leer = x => x == null || x === '' || Array.isArray(x) && !x.length || typeof x === 'object' && !Array.isArray(x) && !Object.keys(x).length;
+/* Drei Fassungen eines Textes zeilenweise zusammenführen: die gemeinsame alte, die der Datenbank, die eigene. */
+export function mischeText(basis, stand, v) {
+  if (leer(stand) || stand === basis || stand === v) return v;
+  if (!v || stand.includes(v)) return stand; if (v.includes(stand)) return v;
+  const z = s => String(s || '').split('\n'), alt = new Set(z(basis)), mein = new Set(z(v)), dort = new Set(z(stand));
+  return [...z(stand).filter(x => !x.trim() || mein.has(x) || !alt.has(x)), ...z(v).filter(x => x.trim() && !dort.has(x) && !alt.has(x))].join('\n');
+}
+export const MAX_CHAT = 60;
+/* Nachrichten von zwei Geräten: alle behalten, sortiert nach Zeit. „geleert“ blendet Älteres aus. */
+export function mischeChat(stand, neu) {
+  const m = new Map(), geleert = neu.geleert ?? stand?.geleert ?? 0; for (const x of [...(stand?.messages || []), ...(neu.messages || [])]) m.set(x.id || (x.t || 0) + x.role + x.text, x);
+  return { messages: [...m.values()].filter(x => (x.t || 0) >= geleert).sort((a, b) => (a.t || 0) - (b.t || 0)).slice(-MAX_CHAT), geleert, ts: Math.max(stand?.ts || 0, neu.ts || 0) };
+}
 /* Legt eigene Änderungen (nur die geänderten Felder) auf den Stand der Datenbank.
-   Hat ein anderes Gerät inzwischen etwas Neueres, gewinnt das Neuere. Texte werden nie verworfen, sondern aneinandergehängt. */
-export function mische(stand, neu, basisText) {
+   Hat ein anderes Gerät inzwischen etwas Neueres, gewinnt das Neuere. Texte werden zeilenweise zusammengeführt, Haken einzeln.
+   basis: Feld -> Text, von dem die eigene Änderung ausging. */
+export function mische(stand, neu, basis) {
+  if (neu.messages) return mischeChat(stand, neu);
   if (!stand) return { ...neu };
   const o = { ...stand }, fremdNeuer = (stand.ts || 0) > (neu.ts || 0);
   for (const [k, v] of Object.entries(neu)) {
     if (k === 'ts') o.ts = Math.max(stand.ts || 0, v || 0);
-    else if (k === 'text' && basisText !== undefined && !leer(stand.text) && stand.text !== basisText && stand.text !== v) o.text = !v || stand.text.includes(v) ? stand.text : v.includes(stand.text) ? v : stand.text + '\n' + v;
-    else if (k === 'haken' && stand.haken && v) { o.haken = fremdNeuer ? { ...v, ...stand.haken } : v; }
+    else if (basis && basis[k] !== undefined && typeof v === 'string') o[k] = mischeText(basis[k], stand[k], v);
+    else if (k === 'haken' && v) o.haken = { ...stand.haken, ...v };
     else if (!fremdNeuer || leer(stand[k])) o[k] = v;
   }
   return o;
@@ -79,7 +107,11 @@ export function fortschritt(z, tage, heute) {
   const w = imZeitraum(tage, plus(heute, -6), heute), m = z.metrik, soll = z.soll || null;
   const fertig = (ist, text, hoechstens) => ({ ist, soll, text, anteil: soll && da(ist) ? Math.max(0, Math.min(1, hoechstens ? (ist <= soll ? 1 : soll / ist) : ist / soll)) : null });
   if (m === 'lernen' || m === 'business') { const v = werte(w, m); if (!v.length) return fertig(null, 'In den letzten 7 Tagen nichts eingetragen'); const h = summe(v) / 60; return fertig(h, `${zahl(h, 1)}${soll ? ' von ' + zahl(soll) : ''} Std in 7 Tagen`); }
-  if (m === 'umsatz') { const j = imZeitraum(tage, '2027-01-01', '2027-12-31'), u = summe(werte(j, 'umsatz')), k = summe(werte(j, 'kosten')); return fertig(u, `${zahl(u)} $${soll ? ' von ' + zahl(soll) + ' $' : ''} Umsatz. Kosten: ${zahl(k)} $`); }
+  if (m === 'umsatz') {
+    const bis = okDatum(z.frist) ? z.frist : Math.max(2027, +heute.slice(0, 4)) + '-12-31', von = bis.slice(0, 4) + '-01-01', j = imZeitraum(tage, von, bis), u = summe(werte(j, 'umsatz')), k = summe(werte(j, 'kosten'));
+    let plan = ''; if (soll && u >= soll) plan = '. Zielwert erreicht'; else if (soll && heute >= von && heute <= bis) plan = `. Gleichmäßig verteilt wären es heute ${zahl(soll * (tageZwischen(von, heute) + 1) / (tageZwischen(von, bis) + 1), 0)} $. Ab jetzt nötig: ${zahl((soll - u) / Math.max(1, (tageZwischen(heute, bis) + 1) / 7), 0)} $ pro Woche`;
+    return fertig(u, `${zahl(u)} $${soll ? ' von ' + zahl(soll) + ' $' : ''} Umsatz. Kosten: ${zahl(k)} $${plan}`);
+  }
   if (m === 'training' || m === 'haken') { const n = w.filter(t => m === 'haken' ? t.haken?.[z.id] : t.training).length; return fertig(n, `${n}${soll ? ' von ' + zahl(soll) : ''} Mal in 7 Tagen`); }
   if (m === 'schlaf' || m === 'handy') { const v = werte(w, m); if (!v.length) return fertig(null, 'In den letzten 7 Tagen nichts eingetragen'); const s = summe(v) / v.length; return fertig(s, `Schnitt ${zahl(s, 1)} Std aus ${v.length} ${v.length === 1 ? 'Eintrag' : 'Einträgen'}`, m === 'handy'); }
   return { ist: null, soll: null, anteil: null, text: z.messbar || 'Noch nicht messbar' };
@@ -89,15 +121,21 @@ export function fortschritt(z, tage, heute) {
 /* „Mo 09:45-13:00 Mathe“ oder „15.02.2027 09:00-11:00 Klausur Mathe“ oder „30.01.2027 Klausuren beginnen“ */
 export function leseTermine(text) {
   const out = [], fehler = [];
-  for (const roh of String(text || '').split('\n')) {
-    const z = roh.trim().replace(/^[-*•]\s*/, '');
-    if (!z) continue;
-    const m = z.match(/^(?:(Mo|Di|Mi|Do|Fr|Sa|So)[a-zäöü]*\.?|(\d{1,2})\.(\d{1,2})\.(\d{4}))\s*,?\s*(?:(\d{1,2})(?:[:.](\d\d))?(?:\s*Uhr)?\s*(?:-|–|bis)\s*(\d{1,2})(?:[:.](\d\d))?(?:\s*Uhr)?(?![\d.]))?\s*:?\s*(.*)$/i);
-    if (!m || /^(?:[-–]|bis\b|(?:um |ab )?\d{1,2}(?:[:.]\d\d)?\s*(?:Uhr|-|–|$))/i.test(m[9])) { fehler.push(z); continue; }
+  const TAGE = '(?:Mo|Di|Mi|Do|Fr|Sa|So)(?:[a-zäöü]*)\\.?', mehrere = new RegExp(`^(${TAGE}(?:\\s*(?:,|und|u\\.|\\+|/|-|–|bis)\\s*${TAGE})+)(?=[\\s:])[\\s:]*(.*)$`, 'i'), nr = x => WT.findIndex(w => w.toLowerCase() === x.slice(0, 2).toLowerCase());
+  const zeilen = String(text || '').split('\n').flatMap(roh => {
+    const z = roh.trim().replace(/^[-*•]\s*/, ''), m = z.match(mehrere); if (!m) return z ? [z] : [];
+    const tage = new Set(), t = m[1].split(/\s*(,|und|u\.|\+|\/|-|–|bis)\s*/i); for (let i = 0; i < t.length; i += 2) { const n = nr(t[i]); if (i && /^(-|–|bis)$/i.test(t[i - 1])) for (let k = nr(t[i - 2]); k !== n; k = (k + 1) % 7) tage.add(k); tage.add(n); }
+    return [...tage].map(n => WT[n] + ' ' + m[2]);
+  });
+  for (const z of zeilen) {
+    const m = z.match(/^(?:(Mo|Di|Mi|Do|Fr|Sa|So)[a-zäöü]*\.?|(\d{1,2})\.(\d{1,2})\.(\d{4}|\d\d(?!\d)))\s*,?\s*(?:(\d{1,2})(?:[:.](\d\d))?(?:\s*Uhr)?\s*(?:-|–|bis)\s*(\d{1,2})(?:[:.](\d\d))?(?:\s*Uhr)?(?![\d.]))?\s*:?\s*(.*)$/i);
+    if (!m || /^(?:[-–]|bis\b|(?:um |ab |und |, ?|\+ ?)?\d{1,2}(?:[:.]\d\d)?\s*(?:Uhr|-|–|$))/i.test(m[9])) { fehler.push(z); continue; }
     const t = { was: m[9] || 'Termin' };
     if (m[1]) t.wt = WT.findIndex(x => x.toLowerCase() === m[1].toLowerCase());
-    else { t.datum = `${m[4]}-${p2(m[3])}-${p2(m[2])}`; if (!okDatum(t.datum)) { fehler.push(z); continue; } }
-    if (m[5]) { t.von = p2(m[5]) + ':' + (m[6] || '00'); t.bis = p2(m[7]) + ':' + (m[8] || '00'); if (!okZeit(t.von) || !okZeit(t.bis) || t.bis <= t.von) { fehler.push(z); continue; } }
+    else { t.datum = `${m[4].length === 2 ? '20' + m[4] : m[4]}-${p2(m[3])}-${p2(m[2])}`; if (!okDatum(t.datum)) { fehler.push(z); continue; } }
+    if (m[5]) { t.von = p2(m[5]) + ':' + (m[6] || '00'); t.bis = p2(m[7]) + ':' + (m[8] || '00'); if (!okZeit(t.von) || !okZeit(t.bis)) { fehler.push(z); continue; }
+      if (t.bis <= t.von) { if (t.von < '16:00' || t.bis > '12:00') { fehler.push(z); continue; } // Nachtdienst über Mitternacht
+        if (t.bis !== '00:00') out.push({ ...t, von: '00:00', ...(t.datum ? { datum: plus(t.datum, 1) } : { wt: (t.wt + 1) % 7 }) }); t.bis = '24:00'; } }
     else if (m[1]) { fehler.push(z); continue; }
     out.push(t);
   }
@@ -110,11 +148,12 @@ export function konflikt(a, termine, kalender = []) {
     const t = termine.find(t => t.von && (t.datum ? t.datum === d : t.wt === D(d).getDay()) && hier(d, t.von, d, t.bis));
     if (t) return `${t.was}, ${t.von} bis ${t.bis}`;
   }
+  const g = kalender.find(k => k.ganztags && k.bis > k.von && a.datum >= k.von && a.datum <= k.bis); if (g) return `${g.titel}, ${kurz(g.von)} bis ${kurz(g.bis)}`;
   const k = kalender.find(k => !k.ganztags && k.titel !== a.titel && hier(k.von, k.start, k.bis, k.ende));
   return k ? `${k.titel}, ${k.start} bis ${k.ende}` : null;
 }
 export function naechsteFrist(ziele, termine, heute) {
-  const xs = [...ziele.filter(z => okDatum(z.frist)).map(z => ({ datum: z.frist, was: z.titel })), ...termine.filter(t => t.datum).map(t => ({ datum: t.datum, was: t.was }))].filter(x => x.datum >= heute);
+  const xs = [...ziele.filter(z => !z.fertig && okDatum(z.frist)).map(z => ({ datum: z.frist, was: z.titel })), ...termine.filter(t => t.datum).map(t => ({ datum: t.datum, was: t.was }))].filter(x => x.datum >= heute);
   return xs.sort((a, b) => a.datum.localeCompare(b.datum))[0] || null;
 }
 
@@ -164,7 +203,7 @@ export function auswertung(tage, aufgaben, ziele, heute) {
   for (const [f, ds] of Object.entries(faecher)) z.push(`Fach ${f}: an ${ds.length} ${ds.length === 1 ? 'Tag' : 'Tagen'} gelernt, zuletzt ${lang(ds.at(-1))}.`);
   const lt = tage.filter(t => (t.lernen || 0) > 0).at(-1); z.push(lt ? `Zuletzt gelernt: ${lang(lt.datum)}.` : 'Kein Eintrag mit Lernzeit.');
   const l = luecken(tage, heute); z.push(l.length ? `Tage ohne Eintrag: ${l.length}${l.length > 60 ? ', die letzten 60' : ''}: ${l.slice(-60).map(kurz).join(', ')}.` : 'Tage ohne Eintrag: keine.');
-  for (const x of sortiert(ziele)) if (x.metrik && x.metrik !== 'keine') { const f = fortschritt(x, tage, heute); z.push(`Z${x.nr} ${x.titel}: ${f.text}.${x.metrik === 'umsatz' && x.soll ? ` Es fehlen ${zahl(Math.max(0, x.soll - f.ist))} $.` : ''}`); }
+  for (const x of sortiert(ziele)) if (!x.fertig && x.metrik && x.metrik !== 'keine') { const f = fortschritt(x, tage, heute); z.push(`Z${x.nr} ${x.titel}: ${f.text}.${x.metrik === 'umsatz' && x.soll ? ` Es fehlen ${zahl(Math.max(0, x.soll - f.ist))} $.` : ''}`); }
   const ab = aufgaben.filter(a => a.status === 'ja').length, nein = aufgaben.filter(a => a.status === 'nein').length, offen = aufgaben.filter(a => a.status === 'offen' && a.datum < heute).length;
   if (aufgaben.length) z.push(`Aufgaben vom Agenten: ${ab} geschafft, ${nein} nicht geschafft, ${offen} ohne Rückmeldung.`);
   return z.join('\n');
@@ -176,9 +215,9 @@ export function aufgabenText(aufgaben, heute) {
   }).join('\n') || 'Keine.';
 }
 export function profilText(ziele, profil, kalender) {
-  const z = sortiert(ziele).map((x, i) => `- Z${x.nr} (Rang ${i + 1}): ${x.titel}. Messbar: ${x.messbar || (x.soll && x.metrik !== 'keine' ? `${METRIK[x.metrik].name}, ${zahl(x.soll)} ${METRIK[x.metrik].einheit}` : 'offen')}. Frist: ${okDatum(x.frist) ? lang(x.frist) : 'offen'}.${x.notiz ? ' ' + x.notiz.trim().replace(/\s*\n\s*/g, ' ') : ''}`);
+  const z = sortiert(ziele).map((x, i) => `- Z${x.nr} (Rang ${i + 1}): ${x.titel}.${x.fertig ? ` ERREICHT am ${lang(x.fertig)}.` : ''} Messbar: ${x.messbar || (x.soll && x.metrik !== 'keine' ? `${METRIK[x.metrik].name}, ${zahl(x.soll)} ${METRIK[x.metrik].einheit}` : 'offen')}. Frist: ${okDatum(x.frist) ? lang(x.frist) : 'offen'}.${x.notiz ? ' ' + x.notiz.trim().replace(/\s*\n\s*/g, ' ') : ''}`);
   const o = ['## Ziele', z.join('\n') || 'Noch keine Ziele eingetragen.', '## Vorrang', profil.vorrang?.trim() || 'offen', '## Feste Termine', profil.termine?.trim() || 'offen'];
-  if (kalender) o.push('## Google Kalender, nächste 7 Tage', kalender.length ? kalender.map(k => `${WT[D(k.von).getDay()]} ${lang(k.von)} ${k.ganztags ? 'ganztägig' : k.start + '-' + k.ende} ${k.titel}`).join('\n') : 'Keine Termine.');
+  if (kalender) o.push('## Google Kalender, nächste 7 Tage', kalender.length ? kalender.map(k => `${WT[D(k.von).getDay()]} ${lang(k.von)} ${k.ganztags ? (k.bis > k.von ? `bis ${WT[D(k.bis).getDay()]} ${lang(k.bis)} ganztägig` : 'ganztägig') : k.start + '-' + (k.bis > k.von ? `${WT[D(k.bis).getDay()]} ${lang(k.bis)} ` : '') + k.ende} ${k.titel}`).join('\n') : 'Keine Termine.');
   o.push('## Was er über sich gesagt hat', profil.notizen?.trim() || 'nichts');
   return o.join('\n');
 }
@@ -237,7 +276,9 @@ export function leseWissen(wissen) {
 export const KENNUNG = /\b(?!Z\d)[A-Z]{1,2}\d+(?:\.\d+)?[a-z]?\b/g;
 /* Findet erfundene Kennungen und Belege auf Tage, zu denen es keinen Eintrag gibt. */
 export function pruefe(text, { wissen, tage, aufgaben = [], heute }) {
-  const meldungen = [], ids = new Set();
+  const meldungen = [], ids = new Set(), arten = new Set([...wissen.keys()].map(k => k.match(/^[A-Z]+/)[0]));
+  text = text.replace(new RegExp(`(\\d{1,2})\\. ?(${MONAT.join('|')})(?: (\\d{4}))?`, 'g'), (_, t, m, j) => `${t}.${MONAT.indexOf(m) + 1}.${j || ''}`).replace(/(\d{1,2})\.(\s*(?:-|–|bis|und|,)\s*)(\d{1,2})\.(\d{1,2})\./g, '$1.$4.$2$3.$4.');
+  for (const k of text.matchAll(/\(([^()\n]{1,80})\)/g)) for (const id of k[1].match(KENNUNG) || []) if (arten.has(id.match(/^[A-Z]+/)[0]) && (id.includes('.') || wissen.has(id))) ids.add(id);
   for (const k of text.matchAll(/\[([^\]\n]{1,80})\]/g)) for (const id of k[1].match(KENNUNG) || []) ids.add(id);
   for (const id of ids) if (!wissen.has(id)) meldungen.push(`Die Quelle ${id} gibt es nicht. Verlass dich nicht auf diesen Satz.`);
   const eintrag = new Set(tage.filter(hatInhalt).map(t => t.datum)), tage2 = new Set();
@@ -258,12 +299,12 @@ export function pruefe(text, { wissen, tage, aufgaben = [], heute }) {
 }
 export function aufgabeHinweis(a, jetzt, termine, kalender) {
   const h = iso(jetzt), k = konflikt(a, termine, kalender);
-  if (a.datum < h || a.datum === h && a.von && min(a.von) + (a.dauer || 30) < jetzt.getHours() * 60 + jetzt.getMinutes()) return 'Diese Zeit ist schon vorbei. Such dir eine neue.';
+  if (a.von ? tageZwischen(h, a.datum) * 1440 + min(a.von) + (a.dauer || 30) < jetzt.getHours() * 60 + jetzt.getMinutes() : a.datum < h) return 'Diese Zeit ist schon vorbei. Hast du es gemacht?';
   return k ? `Da hast du schon etwas: ${k}.` : '';
 }
 
 /* Nur ein Sicherheitsnetz: Die eigentliche Regel steht in der Anweisung des Agenten. */
 export const notfall = t => [
-  /nicht mehr (leben|aufwachen|da sein|weiterleben)/, /(?<!\p{L})um(zu)?bringen\b/, /(?<!\p{L})bringe? mich um(?!\p{L}| den)/, /suizid|selbstmord/, /(mir|mich) (selbst )?(et)?was an(zu)?tun/, /das leben (zu )?nehmen/,
+  /(nicht ?mehr|nie (wieder|mehr)) (leben|aufwachen|da sein|weiterleben)/, /(?<!\p{L})um(zu)?bringen\b/, /(?<!\p{L})bringe? mich um(?!\p{L}| den)/, /suizid|selbstmord/, /(?<!\p{L})mich (selbst )?(zu )?töten/, /(will|möchte|wollte|würde)( \p{L}+){0,3} tot sein/, /schluss mit (meinem|dem) leben/, /(meinem|dem) leben ein ende/, /mein leben (zu )?beenden/, /(will|möchte|wollte)( \p{L}+){0,4} nie (wieder|mehr) aufwachen/, /(mir|mich) (selbst )?(et)?was an(zu)?tun/, /das leben (zu )?nehmen/,
   /(?<!\p{L})(selbst ?verletz|mich (selbst )?(zu )?(ritzen|geritzt|schneiden|geschnitten))/, /mich selbst (zu )?verletz/, /(will|möchte|würde|wollte|am liebsten)( \p{L}+){0,3} sterben|sterben (will|möchte|wollen)/, /(lieber|gerne?) tot(?!\p{L})/, /(ich w[äa]re|w[äa]re ich)( \p{L}+){0,2} tot(?!\p{L})/, /leben hat keinen sinn|keinen sinn mehr zu leben/,
 ].some(r => new RegExp(r.source, 'iu').test(t || ''));
