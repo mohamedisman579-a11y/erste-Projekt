@@ -67,7 +67,7 @@ async function schreibe(rel) {
   } catch (e) { fehler = e; }
   const jetzt = queue.get(rel); if (jetzt) jetzt.laeuft = false;
   if (!fehler) {
-    if (jetzt === q) { queue.delete(rel); if (fertig) uebernimm(rel, fertig); } else { if (jetzt && fertig && !jetzt.weg) jetzt.basis = Object.fromEntries(Object.keys(jetzt.basis || {}).map(k => [k, q.felder[k] ?? fertig[k] ?? ''])); schreibe(rel); }
+    if (jetzt === q) { queue.delete(rel); if (fertig) { uebernimm(rel, fertig); render(); } } else { if (jetzt && fertig && !jetzt.weg) jetzt.basis = Object.fromEntries(Object.keys(jetzt.basis || {}).map(k => [k, q.felder[k] ?? fertig[k] ?? ''])); schreibe(rel); }
     sichere(); if (warnArt === 'speichern' && ![...queue.values()].some(x => x.n)) warn('');
   } else if (jetzt) {
     jetzt.n = (jetzt.n || 0) + 1;
@@ -243,7 +243,7 @@ function rOffen() {
 function aufgabeKarte(a) {
   if (a.id === fragtGrund) return h('div', { class: 'karte fertig' }, h('h3', {}, a.titel), h('p', {}, 'Warum nicht? Der Agent plant dann anders.'),
     h('div', { class: 'wahl' }, GRUENDE.map((g, i) => h('button', { type: 'button', 'data-k': 'grund' + i, onclick() { fragtGrund = null; put('aufgaben', a.id, { ...(aufgaben.get(a.id) || a), grund: g }); render(); toast('Notiert.'); } }, g)), h('button', { type: 'button', onclick() { fragtGrund = null; render(); } }, 'Ohne Grund')), h('button', { type: 'button', class: 'mehrlink', onclick() { fragtGrund = null; put('aufgaben', a.id, { ...(aufgaben.get(a.id) || a), status: 'offen', grund: '' }); render(); } }, 'Vertippt, zurück'));
-  const vor = a.datum < L.tagebuchTag(new Date()), hin = vor ? '' : L.aufgabeHinweis(a, new Date(), termine(), [...(kal || []), ...al().filter(x => x.id !== a.id && x.status === 'offen' && x.von).map(x => { const e = L.min(x.von) + (x.dauer || 30); return { titel: x.titel, von: x.datum, start: x.von, bis: e >= 1440 ? plus(x.datum, 1) : x.datum, ende: hm(e) }; })]);
+  const vor = a.datum < L.tagebuchTag(new Date()), hin = vor ? '' : L.aufgabeHinweis(a, new Date(), termine(), [...(kal || []), ...al().filter(x => x.id !== a.id && x.status === 'offen' && x.von).map(x => { const e = L.min(x.von) + (x.dauer || 30); return { eigen: true, titel: x.titel, von: x.datum, start: x.von, bis: e >= 1440 ? plus(x.datum, 1) : x.datum, ende: hm(e) }; })]);
   const fertig = s => { const alt = a; put('aufgaben', a.id, { ...a, status: s, grund: '' }); if (s === 'nein') fragtGrund = a.id; render(); if (s === 'nein') $('[data-k=grund0]')?.focus({ preventScroll: true }); if (s === 'ja') toast('Geschafft. Der Agent sieht das.', () => { put('aufgaben', a.id, alt); render(); }); };
   return h('div', { class: 'karte' }, h('div', { class: 'wann' }, `${nah(a.datum)}${a.von ? ', ' + a.von + ' Uhr' : ''}, ${a.dauer} Min`), h('h3', {}, a.titel),
     a.einstieg ? h('p', {}, h('b', {}, 'Einstieg: '), a.einstieg) : null,
@@ -278,7 +278,7 @@ async function frage(turns, onText, signal) {
   if (!agent) await agentDa; if (!agent) throw { code: 'upstream_error' };
   if (profil.kalender) await ladeKalender();
   if (signal.aborted) throw { code: 'cancelled' };
-  const jetzt = new Date(), kopf = L.baueKontext({ agent, ziele: zl(), profil, tage: tl(), aufgaben: al(), jetzt, kalender: profil.kalender ? kal : null });
+  const jetzt = new Date(), kopf = L.baueKontext({ agent, ziele: zl(), profil, tage: tl(), aufgaben: al(), jetzt, kalender: profil.kalender ? kal : null, urteile: [...new Map([...[...urteile.values()].sort((a, b) => a.datum.localeCompare(b.datum)).slice(-2), urteile.get(tag)].filter(Boolean).map(u => [u.datum, u])).values()] });
   /* Kommt zwei Minuten lang nichts, bricht die App von selbst ab. */
   const innen = new AbortController(); signal.addEventListener('abort', () => innen.abort()); let uhr, r;
   const wache = new Promise((_, f) => { uhr = () => { clearTimeout(uhr.t); uhr.t = setTimeout(() => { f({ code: 'zeit' }); innen.abort(); }, 120000); }; uhr(); });
@@ -298,7 +298,7 @@ async function urteilen() {
     /* Der neue Plan ersetzt, was der Agent früher geplant hat und noch vor ihm liegt. Vergangenes, Eigenes und Kalendertermine bleiben. */
     const jetzt = new Date(), h0 = iso(jetzt), uhr = hm(jetzt.getHours() * 60 + jetzt.getMinutes()), not = L.notfall(t.text);
     if (r.aufgaben.length && !not) for (const a of al()) if (/^urteil-/.test(a.quelle || '') && a.status === 'offen' && !a.kal && (a.datum > h0 || a.datum === h0 && (a.von ? a.von > uhr : a.quelle === 'urteil-' + d))) weg('aufgaben', a.id);
-    if (!not) alsAufgaben(r.aufgaben.filter(n => !al().some(a => a.status === 'offen' && a.kal && a.datum === n.datum && a.von === n.von)), 'urteil-' + d);
+    if (!not) alsAufgaben(r.aufgaben.filter(n => !al().some(a => a.status === 'offen' && a.kal && a.datum === n.datum && (a.von === n.von || a.titel === n.titel))), 'urteil-' + d);
     put('urteile', d, { datum: d, text: r.text, pruef: r.pruef, stand: L.abdruck(t), kaputt: r.kaputt, ohneKal: r.ohneKal });
   } catch (e) { if (e?.code !== 'cancelled') toast(kiFehler(e)); }
   busy = null; render();
@@ -349,7 +349,7 @@ function rAgent() {
   setze($('#msgs'), msgs.map(m => h('div', { class: 'msg ' + m.role }, m.not ? NOT() : null,
     m.role === 'user' ? h('div', { class: 'rede' }, m.text) : m.text ? h('div', { class: 'rede' }, rede(L.ohneBlock(m.text))) : null,
     busy?.m === m && !m.text ? h('p', { class: 'leer punkte' }, 'Liest Ziele und Tagebuch') : null, m.fehler ? h('p', { class: 'achtung' }, m.fehler) : m.role === 'bot' && !m.text && busy?.m !== m && !m.aufgaben?.length ? h('p', { class: 'achtung' }, 'Hier kam keine Antwort an. Frag noch einmal.') : null, pruefZeile(m.pruef), m.kaputt ? h('p', { class: 'achtung' }, 'Die Aufgaben kamen nicht lesbar an. Bitte ihn, sie noch einmal zu geben.') : null,
-    m.aufgaben?.length ? h('div', { class: 'karte' }, h('h3', {}, plural(m.aufgaben.length, 'Aufgabe', 'Aufgaben')), m.aufgaben.map(a => h('p', {}, `${nah(a.datum)}${a.von ? ', ' + a.von + ' Uhr' : ''}, ${a.dauer} Min: ${a.titel}`)), m.uebernommen ? h('small', {}, 'Übernommen, steht unter „Heute“.') : h('div', { class: 'row' }, knopf('Übernehmen', () => { alsAufgaben(m.aufgaben, 'chat'); m.uebernommen = true; putChat(); render(); toast('Übernommen. Steht unter „Heute“ bei deinem Befehl.'); }, 'p'))) : null)),
+    m.aufgaben?.length ? h('div', { class: 'karte' }, h('h3', {}, plural(m.aufgaben.length, 'Aufgabe', 'Aufgaben')), m.aufgaben.map(a => h('p', {}, `${nah(a.datum)}${a.von ? ', ' + a.von + ' Uhr' : ''}, ${a.dauer} Min: ${a.titel}`)), m.uebernommen ? h('small', {}, 'Übernommen, steht unter „Heute“.') : h('div', { class: 'row' }, knopf('Übernehmen', () => { const x = msgs.find(y => y.id && y.id === m.id) || m; if (x.uebernommen) return render(); alsAufgaben(m.aufgaben, 'chat'); x.uebernommen = m.uebernommen = true; putChat(); render(); toast('Übernommen. Steht unter „Heute“ bei deinem Befehl.'); }, 'p'))) : null)),
     msgs.length >= L.MAX_CHAT ? h('p', { class: 's', style: 'margin-top:16px' }, `Die App behält die letzten ${L.MAX_CHAT} Nachrichten.`) : null,
     msgs.length && !busy ? knopf('Neues Gespräch', () => { const alt = msgs; msgs = []; geleert = Date.now(); putChat(); render(); toast('Gespräch geleert', () => { const t = Date.now(); msgs = alt.map((m, i) => ({ ...m, t: t + i })); putChat(); render(); }); }, '', { style: 'margin-top:20px' }) : null);
 }
@@ -495,7 +495,7 @@ async function startMic() {
   d.onFinal(({ text }) => { fest = (fest + ' ' + text).trim(); if (fuer === tag) zeig(fest); else if (fuer) { const t = TB(fuer); t.text = !t.text || t.text === letzt ? fest : (t.text + ' ' + text).trim(); letzt = t.text; put('tage', fuer, t); } });
   d.onState(({ state }) => { an = state === 'listening'; b.classList.toggle('an', an); b.setAttribute('aria-label', an ? 'Diktat beenden' : 'Diktieren'); });
   /* Wer selbst tippt, beendet das Diktat. Das Getippte bleibt. */
-  ta.addEventListener('input', () => { if (!fuer) return; fuer = null; if (an) { micAus(); toast('Diktat beendet, weil du tippst.'); } });
+  ta.addEventListener('input', () => { if (!fuer || fuer !== tag) return; fuer = null; if (an) { micAus(); toast('Diktat beendet, weil du tippst.'); } });
   micAus = () => { if (an) { an = false; Promise.resolve(d.stop()).catch(() => {}); } };
   b.onclick = () => { if (an) return d.stop(); fest = letzt = ta.value; fuer = tag; d.start().catch(e => { if (e?.code === 'not_granted') b.hidden = true; }); };
 }

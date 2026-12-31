@@ -26,7 +26,7 @@ nav{grid-area:1/1;padding:24px 12px;display:flex;flex-direction:column;gap:4px;b
 nav button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:8px;font-weight:600;color:var(--mute)}
 nav button:hover{background:var(--soft)}
 nav button[aria-current=page]{background:var(--mainsoft);color:var(--main)}
-.view{flex:1;min-height:0;overflow-y:auto;padding-bottom:48px}
+.view{flex:1;min-height:0;overflow:hidden auto;padding-bottom:48px}
 .mitte{max-width:1080px;margin-inline:auto;padding-inline:32px}
 .schmal{max-width:720px}
 #v-tagebuch,#v-ziele,#v-mehr{padding-top:28px}
@@ -131,9 +131,9 @@ label>input,label>select,label>textarea{font-weight:400}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--main)}summary::before{content:"+";width:20px;font-weight:700}details[open] summary::before{content:"\2212"}details>div{display:grid;gap:14px;padding-top:6px}
 .bal{height:10px;border-radius:3px;background:var(--soft);overflow:hidden;margin-top:8px;grid-column:1/-1}
 .bal i{display:block;height:100%;background:var(--main)}
-.vgl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 14px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.vgl{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:4px 14px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
 .vgl b{grid-row:span 2}
-.vgl div{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;font-size:0.875rem}
+.vgl div{display:grid;grid-template-columns:minmax(0,1fr) 9.4rem;gap:10px;align-items:center;font-size:0.875rem}
 .vgl i{display:block;height:14px;border-radius:3px;background:var(--matt);min-width:2px}.vgl div.neu i{background:var(--ziegel)}.vgl div.neu{font-weight:700}
 
 /* Agent */
@@ -178,7 +178,7 @@ nav button{flex:1;flex-direction:column;justify-content:center;gap:2px;padding:4
 body:has(#v-agent:not([hidden])) #toast{bottom:calc(214px + env(safe-area-inset-bottom))}
 #mauer{margin:12px 0 8px}#frist{font-size:1rem}.zwei{padding-top:20px}
 .wahl button{padding:0 11px}
-.ziel .btns{flex-direction:row}.vgl{grid-template-columns:80px minmax(0,1fr)}.vgl div{grid-template-columns:minmax(0,1fr) 112px}
+.ziel .btns{flex-direction:row}.vgl{grid-template-columns:5.2rem minmax(0,1fr)}.vgl div{grid-template-columns:minmax(0,1fr) 7rem}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.punkte::after{content:"..."}}
 @media(max-height:480px){.feld{padding-block:12px}#mauer,#mauertext{display:none}h1{font-size:1.5rem}}

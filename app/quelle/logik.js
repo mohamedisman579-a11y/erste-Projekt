@@ -151,7 +151,7 @@ export function konflikt(a, termine, kalender = []) {
     if (t) return `${t.was}, ${t.von} bis ${t.bis}`;
   }
   const g = kalender.find(k => k.ganztags && k.bis > k.von && a.datum >= k.von && a.datum <= k.bis); if (g) return `${g.titel}, ${kurz(g.von)} bis ${kurz(g.bis)}`;
-  const k = kalender.find(k => !k.ganztags && k.titel !== a.titel && hier(k.von, k.start, k.bis, k.ende));
+  const k = kalender.find(k => !k.ganztags && (k.eigen || k.titel !== a.titel) && hier(k.von, k.start, k.bis, k.ende));
   return k ? `${k.titel}, ${k.start} bis ${k.ende}` : null;
 }
 export function naechsteFrist(ziele, termine, heute) {
@@ -207,13 +207,13 @@ export function auswertung(tage, aufgaben, ziele, heute) {
   const l = luecken(tage, heute); z.push(l.length ? `Tage ohne Eintrag: ${l.length}${l.length > 60 ? ', die letzten 60' : ''}: ${l.slice(-60).map(kurz).join(', ')}` : 'Tage ohne Eintrag: keine.');
   for (const x of sortiert(ziele)) if (!x.fertig && x.metrik && x.metrik !== 'keine') { const f = fortschritt(x, tage, heute, aufgaben); z.push(`Z${x.nr} ${x.titel}: ${f.text}.${x.metrik === 'umsatz' && x.soll ? ` Es fehlen ${zahl(Math.max(0, x.soll - f.ist))} $.` : ''}`); }
   const ab = aufgaben.filter(a => a.status === 'ja').length, nein = aufgaben.filter(a => a.status === 'nein').length, offen = aufgaben.filter(a => a.status === 'offen' && a.datum < heute).length;
-  if (aufgaben.length) z.push(`Aufgaben vom Agenten: ${ab} geschafft, ${nein} nicht geschafft, ${offen} ohne Rückmeldung.`);
+  if (aufgaben.length) z.push(`Aufgaben: ${ab} geschafft, ${nein} nicht geschafft, ${offen} ohne Rückmeldung.`);
   return z.join('\n');
 }
 export function aufgabenText(aufgaben, heute) {
   return [...aufgaben].sort((a, b) => a.datum.localeCompare(b.datum) || (a.von || '').localeCompare(b.von || '')).slice(-60).map(a => {
     const st = a.status === 'ja' ? 'geschafft' : a.status === 'nein' ? 'nicht geschafft' + (a.grund ? `, sein Grund: „${a.grund}“` : '') : a.datum < heute ? 'keine Rückmeldung' : 'noch offen';
-    return `${lang(a.datum)}${a.von ? ' ' + a.von : ''}, ${a.dauer || '?'} Min: ${a.titel}. Status: ${st}.`;
+    return `${lang(a.datum)}${a.von ? ' ' + a.von : ''}, ${a.dauer || '?'} Min: ${a.titel}${a.quelle === 'selbst' ? ' (von ihm selbst eingetragen oder geändert)' : ''}. Status: ${st}.`;
   }).join('\n') || 'Keine.';
 }
 export function profilText(ziele, profil, kalender) {
@@ -227,7 +227,8 @@ export const jetztText = d => `${WOCHENTAG[d.getDay()]}, ${lang(iso(d))}, ${p2(d
 
 const ANBINDUNG = `# ANBINDUNG AN DIE APP
 Du antwortest in einer App auf dem Handy. Weicht dieser Abschnitt von der Anweisung oben ab, gilt für Form und Länge dieser Abschnitt. Er ist faul beim Lesen: Halte dich kurz, ein Urteil hat höchstens 180 Wörter, der Block am Ende zählt nicht mit.
-- AUFGABEN sind die Aufgaben, die du ihm früher gegeben hast, mit seiner Rückmeldung. Sie gehören zum Tagebuch. „keine Rückmeldung“ heißt nur, dass er nichts angetippt hat. Beleg sie mit (Aufgabe TT.MM.).
+- AUFGABEN sind die Aufgaben, die du ihm früher gegeben hast, mit seiner Rückmeldung. Steht „von ihm selbst“ dabei, kam sie nicht von dir. Sie gehören zum Tagebuch. „keine Rückmeldung“ heißt nur, dass er nichts angetippt hat. Beleg sie mit (Aufgabe TT.MM.).
+- DEINE LETZTEN URTEILE hast du selbst geschrieben. Fragt er nach, erklärst du sie. War etwas darin falsch, sagst du es.
 - „Nicht eingetragen“ heißt unbekannt, nicht null.
 - Tagebuchtage belegst du genau so: (Tagebuch TT.MM.).
 - Schreib nur mit **fett** und einfachen Listen. Keine Tabellen, keine Überschriften.
@@ -243,10 +244,10 @@ Die App macht daraus Karten. Erwähne den Block nicht. einstieg und wenndann ble
 
 export const MAX_BYTES = 240000;
 export const bytes = s => new TextEncoder().encode(s).length;
-export function baueKontext({ agent, ziele, profil, tage, aufgaben, jetzt, kalender, reserve = 30000 }) {
+export function baueKontext({ agent, ziele, profil, tage, aufgaben, jetzt, kalender, urteile = [], reserve = 30000 }) {
   const heute = iso(jetzt), wissen = Object.entries(agent.wissen).map(([n, t]) => `### Datei ${n}\n${t.trim()}`).join('\n\n');
   const voll = tage.filter(hatInhalt).sort((a, b) => a.datum.localeCompare(b.datum));
-  const kopf = [agent.anweisung.trim(), ANBINDUNG, '# WISSEN\n' + wissen, '# JETZT\n' + jetztText(jetzt), '# PROFIL\n' + profilText(ziele, profil, kalender), '# AUSWERTUNG\n' + auswertung(voll, aufgaben, ziele, heute), '# AUFGABEN\n' + aufgabenText(aufgaben, heute)].join('\n\n');
+  const kopf = [agent.anweisung.trim(), ANBINDUNG, '# WISSEN\n' + wissen, '# JETZT\n' + jetztText(jetzt), '# PROFIL\n' + profilText(ziele, profil, kalender), '# AUSWERTUNG\n' + auswertung(voll, aufgaben, ziele, heute), '# AUFGABEN\n' + aufgabenText(aufgaben, heute), ...(urteile.length ? ['# DEINE LETZTEN URTEILE\n' + urteile.map(u => `Zum ${lang(u.datum)}:\n${String(u.text || '').slice(0, 2500)}`).join('\n\n')] : [])].join('\n\n');
   let platz = MAX_BYTES - reserve - bytes(kopf), zeilen = [], i = voll.length;
   while (i > 0) { const z = tagZeile(voll[i - 1], ziele), b = bytes(z) + 1; if (b > platz) break; platz -= b; zeilen.unshift(z); i--; }
   const hinweis = i > 0 ? `Hinweis der App: ${i} ältere Einträge bis ${lang(voll[i - 1].datum)} passen nicht hinein. Ihre Zahlen stecken in der AUSWERTUNG.\n` : '';
@@ -309,6 +310,6 @@ export function aufgabeHinweis(a, jetzt, termine, kalender) {
 
 /* Nur ein Sicherheitsnetz: Die eigentliche Regel steht in der Anweisung des Agenten. */
 export const notfall = t => [
-  /(nicht ?mehr|nie (wieder|mehr)) (leben|aufwachen|da sein|weiterleben)/, /(?<!\p{L})um(zu)?bringen\b/, /(?<!\p{L})bringe? mich um(?!\p{L}| den)/, /suizid|selbstmord/, /(?<!\p{L})kein(e|en)? (lust|sinn|kraft)( \p{L}+){0,2} (zu leben|am leben|weiterzuleben)/, /(wozu|warum) (soll ich |noch |überhaupt )+(noch )?(weiter ?)?leben/, /(?<!\p{L})mich (selbst )?(zu )?töten/, /(will|möchte|wollte|würde)( \p{L}+){0,3} tot sein/, /schluss mit (meinem|dem) leben/, /(meinem|dem) leben ein ende/, /mein leben (zu )?beenden/, /(will|möchte|wollte)( \p{L}+){0,4} nie (wieder|mehr) aufwachen/, /(mir|mich) (selbst )?(et)?was an(zu)?tun/, /das leben (zu )?nehmen/,
-  /(?<!\p{L})(selbst ?verletz|mich (selbst )?(zu )?(ritzen|geritzt|schneiden|geschnitten))/, /mich selbst (zu )?verletz/, /(will|möchte|würde|wollte|am liebsten)( \p{L}+){0,3} sterben|sterben (will|möchte|wollen)/, /(lieber|gerne?) tot(?!\p{L})/, /(ich w[äa]re|w[äa]re ich)( \p{L}+){0,2} tot(?!\p{L})/, /leben hat keinen sinn|keinen sinn mehr zu leben/,
+  /(nicht ?mehr|nie (wieder|mehr)) (leben(?! wie| so)|aufwachen|da sein|weiterleben)/, /(?<!\p{L})um(zu)?bringen\b/, /(?<!\p{L})bringe? mich um(?!\p{L}| den)/, /suizid|selbstmord/, /(?<!\p{L})kein(e|en)? (lust|sinn|kraft)( \p{L}+){0,2} (zu leben|am leben|weiterzuleben)/, /(wozu|warum) (soll ich |noch |überhaupt )+(noch )?(weiter ?)?leben/, /(?<!\p{L})mich (selbst )?(zu )?töten/, /(will|möchte|wollte|würde)( \p{L}+){0,3} tot sein/, /schluss mit (meinem|dem) leben/, /(meinem|dem) leben ein ende/, /mein leben (zu )?beenden/, /(will|möchte|wollte)( \p{L}+){0,4} nie (wieder|mehr) aufwachen/, /(mir|mich) (selbst )?(et)?was an(zu)?tun/, /das leben (zu )?nehmen/,
+  /(?<!\p{L})(selbst ?verletz|mich (selbst |absichtlich )?(zu )?(ritzen|geritzt|schneiden)|mich (selbst|absichtlich) geschnitten|ritze mich)/, /(halte|ertrage)( \p{L}+){0,2} leben nicht (mehr )?(aus|ertragen)?/, /(hasse|satt)( \p{L}+){0,2} leben( \p{L}+){0,3} beenden/, /ohne mich (wären|wäre|ginge|ist|sind)( \p{L}+){0,3} besser/, /mich selbst (zu )?verletz/, /(will|möchte|würde|wollte|am liebsten)( \p{L}+){0,3} sterben|sterben (will|möchte|wollen)/, /(lieber|gerne?) tot(?!\p{L})/, /(ich w[äa]re|w[äa]re ich)( \p{L}+){0,2} tot(?!\p{L})/, /leben hat keinen sinn|keinen sinn mehr zu leben/,
 ].some(r => new RegExp(r.source, 'iu').test(t || ''));
