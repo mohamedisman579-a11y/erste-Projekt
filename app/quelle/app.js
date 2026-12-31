@@ -75,12 +75,12 @@ async function schreibe(rel, eilig) {
       fertig = L.mische(grundlage(q, stand), q.felder, q.basis, q.gesendet);
       /* Merken, was gleich abgeschickt wird. Kommt keine Bestätigung, ist der Text trotzdem oft schon da. */
       const x = queue.get(rel); if (x && !x.weg) { x.gesendet = { ...x.gesendet }; for (const k of Object.keys(q.basis || {})) if (typeof q.felder[k] === 'string') x.gesendet[k] = [...(x.gesendet[k] || []), { eigen: q.felder[k], stand: fertig[k] }].slice(-3); sichere(); }
-      await frist(ref.set(fertig));
+      if (ganz(rel, fertig)) await frist(ref.set(fertig)); else fertig = null; // am anderen Gerät gelöscht: das Löschen gilt
     }
   } catch (e) { fehler = e; }
   amSchreiben--; const jetzt = queue.get(rel); if (jetzt) jetzt.laeuft = false;
   if (!fehler) {
-    if (jetzt === q) { queue.delete(rel); if (fertig) { uebernimm(rel, fertig); render(); } } else { if (jetzt && fertig && !jetzt.weg) { jetzt.neu = false; jetzt.basis = Object.fromEntries(Object.keys(jetzt.basis || {}).map(k => [k, k in q.felder ? q.felder[k] : jetzt.basis[k]])); } schreibe(rel); }
+    if (jetzt === q) { queue.delete(rel); if (fertig || !q.weg) { uebernimm(rel, fertig); render(); } } else { if (jetzt && fertig && !jetzt.weg) { jetzt.neu = false; jetzt.basis = Object.fromEntries(Object.keys(jetzt.basis || {}).map(k => [k, k in q.felder ? q.felder[k] : jetzt.basis[k]])); } schreibe(rel); }
     sichere(); if (warnArt === 'speichern' && ![...queue.values()].some(x => x.n)) warn('');
   } else if (jetzt) {
     jetzt.n = (jetzt.n || 0) + 1;
@@ -89,6 +89,8 @@ async function schreibe(rel, eilig) {
   }
   weiter(); status();
 }
+/* Offene Änderungen enthalten nur geänderte Felder. Fehlt der Rest noch (vor dem Laden) oder ist er anderswo gelöscht, ist das kein ganzer Eintrag. */
+const ganz = (rel, o) => { const art = rel.split('/')[1]; return !o || (art === 'aufgaben' ? L.okDatum(o.datum) && !!o.titel : art === 'ziele' ? !!o.titel : art === 'urteile' ? typeof o.text === 'string' : true); };
 /* Neuer Stand aus der Datenbank, eigene offene Änderungen liegen obenauf. */
 function uebernimm(rel, stand) {
   const q = queue.get(rel); let o = q?.weg ? null : q ? L.mische(grundlage(q, stand), q.felder, q.basis, q.gesendet) : stand;
@@ -97,6 +99,7 @@ function uebernimm(rel, stand) {
   if (art === 'chat') { if (o && busy?.art !== 'chat') { msgs = klon(o.messages || []); geleert = o.geleert || 0; } return; }
   const m = speicher[art]; if (!m) return;
   if (art === 'tage' && o) o = { ...LEER(id), ...klon(o) };
+  if (!ganz(rel, o)) o = null;
   o ? m.set(id, o) : m.delete(id);
   if (art === 'tage' && id === tag && textTag === tag && !textT && ta.value === textStand) textRein();
 }
@@ -571,5 +574,6 @@ const sampleDa = use('sample').then(s => { sample = s; fuellenKnopf(); });
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => { allesSichern(); return { view, tag, tagGewaehlt, say: say.value }; });
 const los = s => { s = s || {}; if (L.okDatum(s.tag) && s.tagGewaehlt) { tag = s.tag; tagGewaehlt = true; textRein(); } if (s.say) { say.value = s.say; } go(VIEWS.some(([k]) => k === s.view) ? s.view : 'heute'); };
+startDb(); // zuerst: Ein Fehler beim Zeichnen darf das Laden nie verhindern
 hot?.ready ? hot.ready(los) : los(hot?.data);
-startDb(); startMic();
+startMic();
