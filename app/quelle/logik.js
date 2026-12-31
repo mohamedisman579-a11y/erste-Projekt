@@ -52,6 +52,7 @@ export const METRIK = {
   schlaf: { name: 'Schlaf', einheit: 'Stunden pro Nacht, mindestens' },
   handy: { name: 'Handyzeit', einheit: 'Stunden pro Tag, höchstens' },
   haken: { name: 'Eigener Haken im Tagebuch', einheit: 'Mal pro Woche' },
+  aufgaben: { name: 'Geschaffte Aufgaben', einheit: 'Prozent in 7 Tagen' },
   keine: { name: 'Nur als Text', einheit: '' },
 };
 export const sortiert = ziele => [...ziele].sort((a, b) => !!a.fertig - !!b.fertig || (a.platz ?? 99) - (b.platz ?? 99) || (a.nr ?? 99) - (b.nr ?? 99));
@@ -62,7 +63,7 @@ export const imZeitraum = (tage, von, bis) => tage.filter(t => t.datum >= von &&
 export const hatInhalt = t => !!t && (!!(t.text || '').trim() || ['lernen', 'business', 'umsatz', 'kosten', 'training', 'schlaf', 'handy'].some(k => da(t[k])) || Object.values(t.haken || {}).some(Boolean));
 
 /* Das oberste Ziel, an dem die App Arbeit überhaupt erkennen kann. */
-export const hauptziel = ziele => sortiert(ziele).find(z => !z.fertig && z.metrik && z.metrik !== 'keine') || null;
+export const hauptziel = ziele => sortiert(ziele).find(z => !z.fertig && z.metrik && !['keine', 'aufgaben'].includes(z.metrik)) || null;
 const leer = x => x == null || x === '' || Array.isArray(x) && !x.length || typeof x === 'object' && !Array.isArray(x) && !Object.keys(x).length;
 /* Drei Fassungen eines Textes zeilenweise zusammenführen: die gemeinsame alte, die der Datenbank, die eigene. */
 export function mischeText(basis, stand, v) {
@@ -103,13 +104,14 @@ export function amZielGearbeitet(t, z) {
   if (z.metrik === 'training') return t.training === true;
   return (t[z.metrik] || 0) > 0;
 }
-export function fortschritt(z, tage, heute) {
+export function fortschritt(z, tage, heute, aufgaben = []) {
   const w = imZeitraum(tage, plus(heute, -6), heute), m = z.metrik, soll = z.soll || null;
   const fertig = (ist, text, hoechstens) => ({ ist, soll, text, anteil: soll && da(ist) ? Math.max(0, Math.min(1, hoechstens ? (ist <= soll ? 1 : soll / ist) : ist / soll)) : null });
   if (m === 'lernen' || m === 'business') { const v = werte(w, m); if (!v.length) return fertig(null, 'In den letzten 7 Tagen nichts eingetragen'); const h = summe(v) / 60; return fertig(h, `${zahl(h, 1)}${soll ? ' von ' + zahl(soll) : ''} Std in 7 Tagen`); }
+  if (m === 'aufgaben') { const a = imZeitraum(aufgaben, plus(heute, -6), heute).filter(x => x.datum < heute || x.status !== 'offen'), j = a.filter(x => x.status === 'ja').length; return a.length ? fertig(j / a.length * 100, `${j} von ${a.length} Aufgaben in 7 Tagen geschafft`) : fertig(null, 'In den letzten 7 Tagen keine Aufgaben'); }
   if (m === 'umsatz') {
     const bis = okDatum(z.frist) ? z.frist : Math.max(2027, +heute.slice(0, 4)) + '-12-31', von = bis.slice(0, 4) + '-01-01', j = imZeitraum(tage, von, bis), u = summe(werte(j, 'umsatz')), k = summe(werte(j, 'kosten'));
-    let plan = ''; if (soll && u >= soll) plan = '. Zielwert erreicht'; else if (soll && heute >= von && heute <= bis) plan = `. Gleichmäßig verteilt wären es heute ${zahl(soll * (tageZwischen(von, heute) + 1) / (tageZwischen(von, bis) + 1), 0)} $. Ab jetzt nötig: ${zahl((soll - u) / Math.max(1, (tageZwischen(heute, bis) + 1) / 7), 0)} $ pro Woche`;
+    let plan = ''; if (soll && u >= soll) plan = '. Zielwert erreicht'; else if (soll && heute >= von && heute <= bis) plan = `. Gleichmäßig ab 1. Januar verteilt wären es heute ${zahl(soll * (tageZwischen(von, heute) + 1) / (tageZwischen(von, bis) + 1), 0)} $. Ab jetzt nötig: ${zahl((soll - u) / Math.max(1, (tageZwischen(heute, bis) + 1) / 7), 0)} $ pro Woche`;
     return fertig(u, `${zahl(u)} $${soll ? ' von ' + zahl(soll) + ' $' : ''} Umsatz. Kosten: ${werte(j, 'kosten').length ? zahl(k) + ' $' : 'nichts eingetragen'}${plan}`);
   }
   if (m === 'training' || m === 'haken') { const n = w.filter(t => m === 'haken' ? t.haken?.[z.id] : t.training).length; return fertig(n, `${n}${soll ? ' von ' + zahl(soll) : ''} Mal in 7 Tagen`); }
@@ -203,7 +205,7 @@ export function auswertung(tage, aufgaben, ziele, heute) {
   for (const [f, ds] of Object.entries(faecher)) z.push(`Fach ${f}: an ${ds.length} ${ds.length === 1 ? 'Tag' : 'Tagen'} gelernt, zuletzt ${lang(ds.at(-1))}.`);
   const lt = tage.filter(t => (t.lernen || 0) > 0).at(-1); z.push(lt ? `Zuletzt gelernt: ${lang(lt.datum)}.` : 'Kein Eintrag mit Lernzeit.');
   const l = luecken(tage, heute); z.push(l.length ? `Tage ohne Eintrag: ${l.length}${l.length > 60 ? ', die letzten 60' : ''}: ${l.slice(-60).map(kurz).join(', ')}` : 'Tage ohne Eintrag: keine.');
-  for (const x of sortiert(ziele)) if (!x.fertig && x.metrik && x.metrik !== 'keine') { const f = fortschritt(x, tage, heute); z.push(`Z${x.nr} ${x.titel}: ${f.text}.${x.metrik === 'umsatz' && x.soll ? ` Es fehlen ${zahl(Math.max(0, x.soll - f.ist))} $.` : ''}`); }
+  for (const x of sortiert(ziele)) if (!x.fertig && x.metrik && x.metrik !== 'keine') { const f = fortschritt(x, tage, heute, aufgaben); z.push(`Z${x.nr} ${x.titel}: ${f.text}.${x.metrik === 'umsatz' && x.soll ? ` Es fehlen ${zahl(Math.max(0, x.soll - f.ist))} $.` : ''}`); }
   const ab = aufgaben.filter(a => a.status === 'ja').length, nein = aufgaben.filter(a => a.status === 'nein').length, offen = aufgaben.filter(a => a.status === 'offen' && a.datum < heute).length;
   if (aufgaben.length) z.push(`Aufgaben vom Agenten: ${ab} geschafft, ${nein} nicht geschafft, ${offen} ohne Rückmeldung.`);
   return z.join('\n');

@@ -110,6 +110,7 @@ test('Termine: mehrere Tage, kurzes Jahr, Nachtdienst, zweite Uhrzeit', () => {
   const g = t => L.leseTermine(t); assert.deepEqual(g('Mo-Fr 08:00-10:00 Arbeit').termine.map(t => t.wt), [1, 2, 3, 4, 5]); assert.deepEqual(g('Mo, Mi und Fr 08:00-10:00 Kurs').termine.map(t => t.wt), [1, 3, 5]); assert.equal(g('15.02.27 09:00-11:00 Prüfung').termine[0].datum, '2027-02-15');
   assert.deepEqual(g('Fr 22:00-06:00 Schicht').termine.map(t => [t.wt, t.von, t.bis]), [[6, '00:00', '06:00'], [5, '22:00', '24:00']]); assert.equal(g('Mo 10:00-12:00 und 14:00-16:00').fehler.length, 1); assert.equal(g('Montag 10-12 Uhr Übung').termine.length, 1); assert.equal(g('Sonstiges 10-12').fehler.length, 1);
 });
+test('Ziel aus geschafften Aufgaben', () => { const a = [{ datum: '2027-01-13', status: 'ja' }, { datum: '2027-01-12', status: 'offen' }, { datum: '2027-01-14', status: 'offen' }, { datum: '2027-01-01', status: 'nein' }]; assert.equal(L.fortschritt({ metrik: 'aufgaben', soll: 80 }, [], '2027-01-14', a).text, '1 von 2 Aufgaben in 7 Tagen geschafft'); assert.equal(L.fortschritt({ metrik: 'aufgaben' }, [], '2027-01-14').anteil, null); });
 test('Mehrtägige Kalendertermine', () => {
   const k = [{ titel: 'Urlaub', von: '2027-01-15', bis: '2027-01-17', ganztags: true }]; assert.match(L.profilText([], {}, k), /Fr 15\.01\.2027 bis So 17\.01\.2027 ganztägig Urlaub/); assert.ok(L.konflikt({ datum: '2027-01-16', von: '10:00', dauer: 30 }, [], k)); assert.equal(L.konflikt({ datum: '2027-01-18', von: '10:00', dauer: 30 }, [], k), null);
 });
