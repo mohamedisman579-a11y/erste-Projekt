@@ -110,7 +110,7 @@ export function fortschritt(z, tage, heute) {
   if (m === 'umsatz') {
     const bis = okDatum(z.frist) ? z.frist : Math.max(2027, +heute.slice(0, 4)) + '-12-31', von = bis.slice(0, 4) + '-01-01', j = imZeitraum(tage, von, bis), u = summe(werte(j, 'umsatz')), k = summe(werte(j, 'kosten'));
     let plan = ''; if (soll && u >= soll) plan = '. Zielwert erreicht'; else if (soll && heute >= von && heute <= bis) plan = `. Gleichmäßig verteilt wären es heute ${zahl(soll * (tageZwischen(von, heute) + 1) / (tageZwischen(von, bis) + 1), 0)} $. Ab jetzt nötig: ${zahl((soll - u) / Math.max(1, (tageZwischen(heute, bis) + 1) / 7), 0)} $ pro Woche`;
-    return fertig(u, `${zahl(u)} $${soll ? ' von ' + zahl(soll) + ' $' : ''} Umsatz. Kosten: ${zahl(k)} $${plan}`);
+    return fertig(u, `${zahl(u)} $${soll ? ' von ' + zahl(soll) + ' $' : ''} Umsatz. Kosten: ${werte(j, 'kosten').length ? zahl(k) + ' $' : 'nichts eingetragen'}${plan}`);
   }
   if (m === 'training' || m === 'haken') { const n = w.filter(t => m === 'haken' ? t.haken?.[z.id] : t.training).length; return fertig(n, `${n}${soll ? ' von ' + zahl(soll) : ''} Mal in 7 Tagen`); }
   if (m === 'schlaf' || m === 'handy') { const v = werte(w, m); if (!v.length) return fertig(null, 'In den letzten 7 Tagen nichts eingetragen'); const s = summe(v) / v.length; return fertig(s, `Schnitt ${zahl(s, 1)} Std aus ${v.length} ${v.length === 1 ? 'Eintrag' : 'Einträgen'}`, m === 'handy'); }
@@ -121,14 +121,14 @@ export function fortschritt(z, tage, heute) {
 /* „Mo 09:45-13:00 Mathe“ oder „15.02.2027 09:00-11:00 Klausur Mathe“ oder „30.01.2027 Klausuren beginnen“ */
 export function leseTermine(text) {
   const out = [], fehler = [];
-  const TAGE = '(?:Mo|Di|Mi|Do|Fr|Sa|So)(?:[a-zäöü]*)\\.?', mehrere = new RegExp(`^(${TAGE}(?:\\s*(?:,|und|u\\.|\\+|/|-|–|bis)\\s*${TAGE})+)(?=[\\s:])[\\s:]*(.*)$`, 'i'), nr = x => WT.findIndex(w => w.toLowerCase() === x.slice(0, 2).toLowerCase());
+  const TAGE = '(?:Mo|Di|Mi|Do|Fr|Sa|So)(?:ntag|enstag|ttwoch|nnerstag|eitag|mstag|nntag)?s?(?![a-zäöü])\\.?', mehrere = new RegExp(`^(${TAGE}(?:\\s*(?:,|und|u\\.|\\+|/|-|–|bis)\\s*${TAGE})+)(?=[\\s:])[\\s:]*(.*)$`, 'i'), nr = x => WT.findIndex(w => w.toLowerCase() === x.slice(0, 2).toLowerCase());
   const zeilen = String(text || '').split('\n').flatMap(roh => {
     const z = roh.trim().replace(/^[-*•]\s*/, ''), m = z.match(mehrere); if (!m) return z ? [z] : [];
     const tage = new Set(), t = m[1].split(/\s*(,|und|u\.|\+|\/|-|–|bis)\s*/i); for (let i = 0; i < t.length; i += 2) { const n = nr(t[i]); if (i && /^(-|–|bis)$/i.test(t[i - 1])) for (let k = nr(t[i - 2]); k !== n; k = (k + 1) % 7) tage.add(k); tage.add(n); }
     return [...tage].map(n => WT[n] + ' ' + m[2]);
   });
   for (const z of zeilen) {
-    const m = z.match(/^(?:(Mo|Di|Mi|Do|Fr|Sa|So)[a-zäöü]*\.?|(\d{1,2})\.(\d{1,2})\.(\d{4}|\d\d(?!\d)))\s*,?\s*(?:(\d{1,2})(?:[:.](\d\d))?(?:\s*Uhr)?\s*(?:-|–|bis)\s*(\d{1,2})(?:[:.](\d\d))?(?:\s*Uhr)?(?![\d.]))?\s*:?\s*(.*)$/i);
+    const m = z.match(/^(?:(Mo|Di|Mi|Do|Fr|Sa|So)(?:ntag|enstag|ttwoch|nnerstag|eitag|mstag|nntag)?s?(?![a-zäöü])\.?|(\d{1,2})\.(\d{1,2})\.(\d{4}|\d\d(?!\d)))\s*,?\s*(?:(\d{1,2})(?:[:.](\d\d))?(?:\s*Uhr)?\s*(?:-|–|bis)\s*(\d{1,2})(?:[:.](\d\d))?(?:\s*Uhr)?(?![\d.]))?\s*:?\s*(.*)$/i);
     if (!m || /^(?:[-–]|bis\b|(?:um |ab |und |, ?|\+ ?)?\d{1,2}(?:[:.]\d\d)?\s*(?:Uhr|-|–|$))/i.test(m[9])) { fehler.push(z); continue; }
     const t = { was: m[9] || 'Termin' };
     if (m[1]) t.wt = WT.findIndex(x => x.toLowerCase() === m[1].toLowerCase());
@@ -181,7 +181,7 @@ function block(tage) {
   if (tr.length) o.push(`Training ${tr.filter(Boolean).length}-mal ja, ${tr.filter(x => !x).length}-mal nein`);
   if (s.length) o.push(`Schlaf im Schnitt ${zahl(summe(s) / s.length)} Std aus ${s.length} Nächten, ${s.filter(x => x < 7).length} davon unter 7 Std`);
   if (h.length) o.push(`Handy ${zahl(summe(h))} Std an ${h.length} Tagen, im Schnitt ${zahl(summe(h) / h.length)} Std`);
-  if (u.length || k.length) o.push(`Umsatz ${zahl(summe(u))} $, Kosten ${zahl(summe(k))} $, Umsatz minus eingetragene Kosten ${zahl(summe(u) - summe(k))} $`);
+  if (u.length || k.length) o.push([u.length ? `Umsatz ${zahl(summe(u))} $` : 'Umsatz nicht eingetragen', k.length ? `Kosten ${zahl(summe(k))} $` : 'Kosten nicht eingetragen, also unbekannt', u.length && k.length ? `Umsatz minus eingetragene Kosten ${zahl(summe(u) - summe(k))} $` : ''].filter(Boolean).join(', '));
   return o.join('. ') + '.';
 }
 export function luecken(tage, heute) {
@@ -202,7 +202,7 @@ export function auswertung(tage, aufgaben, ziele, heute) {
   const faecher = {}; for (const t of tage) if ((t.lernen || 0) > 0) for (const f of t.faecher || []) (faecher[f] ??= []).push(t.datum);
   for (const [f, ds] of Object.entries(faecher)) z.push(`Fach ${f}: an ${ds.length} ${ds.length === 1 ? 'Tag' : 'Tagen'} gelernt, zuletzt ${lang(ds.at(-1))}.`);
   const lt = tage.filter(t => (t.lernen || 0) > 0).at(-1); z.push(lt ? `Zuletzt gelernt: ${lang(lt.datum)}.` : 'Kein Eintrag mit Lernzeit.');
-  const l = luecken(tage, heute); z.push(l.length ? `Tage ohne Eintrag: ${l.length}${l.length > 60 ? ', die letzten 60' : ''}: ${l.slice(-60).map(kurz).join(', ')}.` : 'Tage ohne Eintrag: keine.');
+  const l = luecken(tage, heute); z.push(l.length ? `Tage ohne Eintrag: ${l.length}${l.length > 60 ? ', die letzten 60' : ''}: ${l.slice(-60).map(kurz).join(', ')}` : 'Tage ohne Eintrag: keine.');
   for (const x of sortiert(ziele)) if (!x.fertig && x.metrik && x.metrik !== 'keine') { const f = fortschritt(x, tage, heute); z.push(`Z${x.nr} ${x.titel}: ${f.text}.${x.metrik === 'umsatz' && x.soll ? ` Es fehlen ${zahl(Math.max(0, x.soll - f.ist))} $.` : ''}`); }
   const ab = aufgaben.filter(a => a.status === 'ja').length, nein = aufgaben.filter(a => a.status === 'nein').length, offen = aufgaben.filter(a => a.status === 'offen' && a.datum < heute).length;
   if (aufgaben.length) z.push(`Aufgaben vom Agenten: ${ab} geschafft, ${nein} nicht geschafft, ${offen} ohne Rückmeldung.`);
@@ -224,18 +224,18 @@ export function profilText(ziele, profil, kalender) {
 export const jetztText = d => `${WOCHENTAG[d.getDay()]}, ${lang(iso(d))}, ${p2(d.getHours())}:${p2(d.getMinutes())} Uhr`;
 
 const ANBINDUNG = `# ANBINDUNG AN DIE APP
-Du antwortest in einer App auf dem Handy. Er ist faul beim Lesen: Halte dich kurz, ein Urteil hat höchstens 180 Wörter.
+Du antwortest in einer App auf dem Handy. Weicht dieser Abschnitt von der Anweisung oben ab, gilt für Form und Länge dieser Abschnitt. Er ist faul beim Lesen: Halte dich kurz, ein Urteil hat höchstens 180 Wörter, der Block am Ende zählt nicht mit.
 - AUFGABEN sind die Aufgaben, die du ihm früher gegeben hast, mit seiner Rückmeldung. Sie gehören zum Tagebuch. „keine Rückmeldung“ heißt nur, dass er nichts angetippt hat. Beleg sie mit (Aufgabe TT.MM.).
 - „Nicht eingetragen“ heißt unbekannt, nicht null.
 - Tagebuchtage belegst du genau so: (Tagebuch TT.MM.).
 - Schreib nur mit **fett** und einfachen Listen. Keine Tabellen, keine Überschriften.
 - Ein Eintrag nach Mitternacht kann zum Vortag gehören. Maßgeblich für Zeiten ist JETZT.
-- Unter Befehl schreibst du pro Aufgabe nur eine kurze Zeile: wann, wie lange, was. Einstieg, Wenn-dann-Satz und Nachweis stehen nur im Block, die App zeigt sie auf der Karte.
-- Nur wenn du ihm Aufgaben gibst, hängst du ganz ans Ende genau einen Block mit denselben Aufgaben an, höchstens drei:
+- Unter Befehl schreibst du pro Aufgabe nur eine kurze Zeile: wann, wie lange, was. Einstieg, Wenn-dann-Satz und Nachweis stehen nur im Block und ohne Kennung, die App zeigt sie auf der Karte.
+- Nur wenn du ihm Aufgaben gibst, hängst du ganz ans Ende genau einen Block mit denselben Aufgaben an, höchstens drei pro Tag und höchstens neun zusammen. Kurze Anrufe zählen mit:
 \`\`\`aufgaben
 [{"titel":"kurz, was zu tun ist","datum":"JJJJ-MM-TT","von":"HH:MM","dauer":45,"einstieg":"erster Schritt, höchstens 10 Minuten","wenndann":"Wenn …, dann …","ergebnis":"was er danach einträgt","ziel":"Z1"}]
 \`\`\`
-Die App macht daraus Karten. Erwähne den Block nicht. einstieg und wenndann bleiben leer, wenn sie nicht nötig sind. In Notfall, seelischer Not und Krankheit gibt es keinen Block.`;
+Die App macht daraus Karten. Erwähne den Block nicht. einstieg und wenndann bleiben leer, wenn sie nicht nötig sind. In Notfall und seelischer Not gibt es keinen Block. Bei Krankheit oder Schmerzen nur dann, wenn du laut Anweisung wirklich Aufgaben gibst.`;
 
 export const MAX_BYTES = 240000;
 export const bytes = s => new TextEncoder().encode(s).length;
@@ -261,7 +261,7 @@ export function zerlege(text) {
   let roh = [], kaputt = false;
   if (m) try { roh = JSON.parse(m[1]); } catch { kaputt = true; } else if (/```\s*aufgaben/i.test(text)) kaputt = true;
   const s = (x, n) => typeof x === 'string' ? x.trim().slice(0, n) : '';
-  const aufgaben = (Array.isArray(roh) ? roh : []).filter(a => a && typeof a === 'object' && s(a.titel, 200) && okDatum(a.datum)).slice(0, 3)
+  const aufgaben = (Array.isArray(roh) ? roh : []).filter(a => a && typeof a === 'object' && s(a.titel, 200) && okDatum(a.datum)).filter((a, i, xs) => xs.slice(0, i).filter(b => b.datum === a.datum).length < 3).slice(0, 9)
     .map(a => ({ titel: s(a.titel, 200), datum: a.datum, von: okZeit(a.von) ? a.von : '', dauer: Math.max(5, Math.min(480, Math.round(Number(a.dauer)) || 30)), einstieg: s(a.einstieg, 300), wenndann: s(a.wenndann, 300), ergebnis: s(a.ergebnis, 300), ziel: /^Z\d+$/.test(a.ziel) ? a.ziel : '' }));
   return { text: ohneBlock(text), aufgaben, kaputt };
 }
@@ -295,7 +295,7 @@ export function pruefe(text, { wissen, tage, aufgaben = [], heute }) {
   for (const k of text.matchAll(/\(([^()]*Aufgabe[^()]*)\)/g)) for (const x of k[1].split(/;|,|Tagebuch|Profil|Auswertung/)) if (/Aufgabe/.test(x)) for (const d of x.matchAll(/(\d{1,2})\.(\d{1,2})\./g)) tage3.add([p2(d[2]), p2(d[1])].join('-'));
   for (const d of tage3) if (![...geplant].some(g => g.endsWith(d))) meldungen.push(`Für den ${d.slice(3)}.${d.slice(0, 2)}. gibt es keine Aufgabe.`);
   const belege = ids.size + tage2.size + tage3.size - meldungen.length, sonst = /\((?:[^()]*)(Profil|Auswertung|Gespräch)[^()]*\)/.test(text);
-  return { meldungen, belege, ohne: !belege && !sonst && !meldungen.length && text.split(/\s+/).length > 60 };
+  return { meldungen, belege, ohne: !belege && !sonst && !meldungen.length && text.split(/\s+/).length > 60 && !/0800 ?1110111/.test(text) };
 }
 export function aufgabeHinweis(a, jetzt, termine, kalender) {
   const h = iso(jetzt), k = konflikt(a, termine, kalender);

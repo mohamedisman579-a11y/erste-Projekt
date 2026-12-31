@@ -69,7 +69,7 @@ label{display:grid;gap:5px;font-size:0.875rem;font-weight:600}
 label.gross{font-size:1rem;margin:0 0 8px;display:block}
 label>input,label>select,label>textarea{font-weight:400}
 .textbox{display:flex;gap:8px;align-items:end}
-#unten{margin:6px 0 8px;min-height:24px;justify-content:space-between}
+#unten{margin:6px 0 14px;min-height:24px;justify-content:space-between}
 #mic.an{background:var(--rot);color:var(--bg)}
 
 #alttag{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--mainsoft);color:var(--main);font-weight:600;border-radius:8px;padding:2px 14px;margin-bottom:14px}

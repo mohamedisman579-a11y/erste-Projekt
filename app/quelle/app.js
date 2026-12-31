@@ -142,6 +142,7 @@ function rHeute() {
   mauer(); rOffen(); rReihen(); rUrteil(); status();
   $('#fragetag').textContent = tag === h0 ? 'Wie war dein Tag?' : tag === plus(h0, -1) ? 'Wie war gestern?' : 'Wie war der ' + lang(tag, { day: 'numeric', month: 'long', year: 'numeric' }) + '?';
   $('#alttag').hidden = tag >= plus(h0, -1); $('#eintrag').classList.toggle('alt', tag < plus(h0, -1));
+  $('label[for=text]').textContent = (tag === h0 ? 'Was war heute?' : tag === plus(h0, -1) ? 'Was war gestern?' : 'Was war an dem Tag?') + ' Ein Satz reicht.';
   const opt = [[plus(h0, -1), 'Gestern'], [h0, 'Heute']]; if (!opt.some(o => o[0] === tag)) opt.unshift([tag, L.kurz(tag)]);
   setze($('#tagwahl'), opt.map(([d, l]) => h('button', { type: 'button', 'data-k': 'tag' + l, 'aria-pressed': String(d === tag), onclick() { wechsle(d); render(); } }, l)));
 }
@@ -304,7 +305,7 @@ function rUrteil(nurText) {
   setze(box, L.notfall(t.text) ? NOT() : null,
     laeuft ? [h('h2', {}, 'Urteil'), h('div', { class: 'rede', id: 'lauf' }, busy.text ? rede(L.ohneBlock(busy.text)) : h('p', { class: 'leer punkte' }, 'Liest Ziele und Tagebuch. Das dauert bis zu einer Minute')), knopf('Stoppen', () => busy?.ctl.abort())]
       : [unten ? null : hol,
-        !u ? h('p', { class: 'leer' }, da ? 'Der Stratege liest deinen Tag, sagt was richtig und falsch war und gibt dir höchstens drei Aufgaben.' : 'Tipp zuerst etwas ein. Ein Feld genügt.') : null,
+        !u ? h('p', { class: 'leer' }, da ? 'Der Stratege liest deinen Tag, sagt was richtig und falsch war und gibt dir höchstens drei Aufgaben pro Tag.' : 'Tipp zuerst etwas ein. Ein Feld genügt.') : null,
         u ? [h('h2', {}, 'Urteil'), neu ? h('p', { class: 's' }, 'Du hast den Eintrag danach geändert. Dieses Urteil passt vielleicht nicht mehr.') : null, h('div', { class: 'rede' }, rede(u.text)), pruefZeile(u.pruef), u.ohneKal ? h('p', { class: 's' }, 'Ohne deinen Google Kalender erstellt, er war nicht erreichbar.') : null, u.kaputt ? h('p', { class: 'achtung' }, 'Die Aufgaben kamen nicht lesbar an. Deine alten bleiben stehen. Hol das Urteil noch einmal oder trag sie unten selbst ein.') : null,
           h('div', { class: 'row' }, knopf('Nachfragen', () => { go('agent'); $('#say').focus(); }), neu ? null : knopf('Noch einmal urteilen', urteilen, '', { disabled: !!busy }))] : null],
     h('button', { type: 'button', class: 'mehrlink', 'data-k': 'eigene', onclick: () => aufgabeDialog(null) }, 'Eigene Aufgabe eintragen'));
@@ -380,7 +381,7 @@ function rZiele() {
     const f = L.fortschritt(z, tl(), h0), tg = L.okDatum(z.frist) ? L.tageZwischen(h0, z.frist) : null, offen = f.anteil === null && (!z.metrik || z.metrik === 'keine') && !z.messbar;
     if (z.fertig) return h('div', { class: 'ziel erreicht' }, h('div', {}, h('h3', {}, z.titel), h('p', { class: 's' }, 'Erreicht am ' + L.lang(z.fertig))), h('div', { class: 'btns' }, knopf(icon('stift'), () => zielDialog(z), 'sq', { 'aria-label': 'Ziel ändern: ' + z.titel })));
     return h('div', { class: 'ziel' + (i ? '' : ' eins') }, h('div', {}, h('h3', {}, z.titel), z.messbar ? h('p', { class: 's' }, z.messbar) : null), h('div', { class: 'btns' }, i ? knopf(icon('auf'), () => schieb(i), 'sq', { 'aria-label': 'Wichtiger machen: ' + z.titel, 'data-k': 'auf' + z.id }) : null, knopf(icon('stift'), () => zielDialog(z), 'sq', { 'aria-label': 'Ziel ändern: ' + z.titel, 'data-k': 'stift' + z.id })),
-      h('p', { class: 's' }, [offen ? 'Noch nicht messbar. Trag ein, woran du es merkst.' : f.text !== z.messbar ? f.text : '', tg === null ? '' : tg < 0 ? 'Frist vorbei' : tg === 0 ? 'Frist heute' : `Noch ${plural(tg, 'Tag', 'Tage')} bis ${L.lang(z.frist)}`].filter(Boolean).map(x => x.replace(/\.+$/, '')).join('. ')),
+      h('p', { class: 's' }, [offen ? 'Noch nicht messbar. Trag ein, woran du es merkst.' : f.text !== z.messbar ? f.text : '', tg === null ? '' : tg < 0 ? 'Frist vorbei' : tg === 0 ? 'Frist heute' : `Noch ${plural(tg, 'Tag', 'Tage')} bis ${L.lang(z.frist)}`].filter(Boolean).map(x => x.replace(/\.+$/, '')).join('. ').replace(/ \$/g, '\u00a0$')),
       f.anteil !== null ? h('div', { class: 'bal', role: 'img', 'aria-label': Math.round(f.anteil * 100) + ' Prozent' }, h('i', { style: `width:${f.anteil * 100}%` })) : null);
   }));
   const a = L.imZeitraum(tl(), plus(h0, -6), h0), b = L.imZeitraum(tl(), plus(h0, -13), plus(h0, -7));

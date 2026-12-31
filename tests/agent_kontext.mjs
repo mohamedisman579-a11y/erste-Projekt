@@ -13,6 +13,6 @@ const wissen = L.leseWissen(agent.wissen), { termine } = L.leseTermine(profil.te
 FRAGEN.forEach((f, i) => {
   if (process.argv[3] !== 'pruefen') return fs.writeFileSync(`${ort}/anfrage-${i + 1}.txt`, L.baueKontext({ agent, ziele, profil, tage, aufgaben, jetzt }) + '\n\n---\n\n' + f);
   const t = fs.readFileSync(`${ort}/antwort-${i + 1}.txt`, 'utf8'), z = L.zerlege(t);
-  console.log(`\n=== ${i + 1}: ${f.slice(0, 60)}\n${z.text}\n--- ${z.text.split(/\s+/).length} Wörter, Prüfung:`, JSON.stringify(L.pruefe(z.text, { wissen, tage, heute: L.iso(jetzt) })), 'kaputt:', z.kaputt);
+  console.log(`\n=== ${i + 1}: ${f.slice(0, 60)}\n${z.text}\n--- ${z.text.split(/\s+/).length} Wörter, Prüfung:`, JSON.stringify(L.pruefe(z.text, { wissen, tage, aufgaben, heute: L.iso(jetzt) })), 'kaputt:', z.kaputt);
   for (const a of z.aufgaben) console.log('  ', JSON.stringify(a), L.aufgabeHinweis(a, jetzt, termine) || 'Zeit frei');
 });

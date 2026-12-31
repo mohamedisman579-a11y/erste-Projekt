@@ -86,7 +86,35 @@ test('Konflikt über Mitternacht', () => {
 });
 test('Mischen verliert nichts', () => {
   assert.deepEqual(L.mische({ text: 'B', schlaf: 8, lernen: null, ts: 5 }, { lernen: 60, ts: 3 }), { text: 'B', schlaf: 8, lernen: 60, ts: 5 });
-  assert.equal(L.mische({ text: 'Vom Laptop', ts: 5 }, { text: 'Vom Handy', ts: 3 }, '').text, 'Vom Laptop\nVom Handy'); assert.equal(L.mische({ text: 'Alt', ts: 1 }, { text: 'Neu', ts: 3 }, 'Alt').text, 'Neu');
+  assert.equal(L.mische({ text: 'Vom Laptop', ts: 5 }, { text: 'Vom Handy', ts: 3 }, { text: '' }).text, 'Vom Laptop\nVom Handy'); assert.equal(L.mische({ text: 'Alt', ts: 1 }, { text: 'Neu', ts: 3 }, { text: 'Alt' }).text, 'Neu');
   assert.equal(L.mische({ schlaf: 8, ts: 5 }, { schlaf: 6, ts: 3 }).schlaf, 8); assert.equal(L.mische({ schlaf: 8, ts: 2 }, { schlaf: null, ts: 3 }).schlaf, null); assert.deepEqual(L.mische(null, { a: 1 }), { a: 1 });
 });
 test('Hauptziel überspringt reine Textziele', () => { assert.equal(L.hauptziel([{ id: 'x', platz: 0, metrik: 'keine' }, { id: 'y', platz: 1, metrik: 'lernen' }]).id, 'y'); assert.equal(L.hauptziel([]), null); });
+test('Zahlen: Geld auch in US-Schreibweise, Zeiten in jeder üblichen Form', () => {
+  for (const [a, b] of [['16,500', 16500], ['1,250.50', 1250.5], ['100,000', 100000], ['1000 USD', 1000], ['16.500', 16500], ['12,50', 12.5], ['1.250,50 $', 1250.5]]) assert.equal(L.leseZahl(a, true), b, a);
+  for (const [a, b] of [['90', 90], ['90 min', 90], ['1:30', 90], ['1h', 60], ['1,5', 90], ['1 Std 40', 100], ['1,5 Std', 90], ['abc', null], ['', null]]) assert.equal(L.leseDauer(a, 'min'), b, a);
+  assert.equal(L.leseDauer('7:30', 'std'), 450); assert.equal(L.leseDauer('7', 'std'), 420); assert.equal(L.dauer(100), '1 Std 40 Min'); assert.equal(L.dauer(90), '1,5 Std');
+});
+test('Zwei Geräte: Haken, Notizen und Chat bleiben erhalten', () => {
+  assert.deepEqual(L.mische({ haken: { a: true }, ts: 5 }, { haken: { b: true }, ts: 9 }).haken, { a: true, b: true }); assert.deepEqual(L.mische({ haken: { a: true }, ts: 5 }, { haken: { a: false }, ts: 3 }).haken, { a: false });
+  assert.equal(L.mischeText('A\nB', 'A\nB\nLaptop', 'A\nB\nHandy'), 'A\nB\nLaptop\nHandy'); assert.equal(L.mischeText('A\nB', 'A\nB\nLaptop', 'A'), 'A\nB\nLaptop'); assert.equal(L.mischeText('A\nB\nC', 'A\nB\nC\nNeu', 'A\nC\nX'), 'A\nC\nNeu\nX');
+  const a = { id: '1', t: 1, text: 'a' }, b = { id: '2', t: 2, text: 'b' }, c = { id: '3', t: 3, text: 'c' };
+  assert.deepEqual(L.mische({ messages: [a, b] }, { messages: [a, c] }).messages.map(x => x.id), ['1', '2', '3']); assert.deepEqual(L.mische({ messages: [a, b] }, { messages: [], geleert: 9 }).messages, []);
+});
+test('Erreichte Ziele und Umsatzplan', () => {
+  const z = { ...Z[1], soll: 36500, frist: '2027-12-31' }, f = L.fortschritt(z, [T('2027-01-05', { umsatz: 365 })], '2027-01-10');
+  assert.match(f.text, /wären es heute 1\.000 \$/); assert.match(f.text, /nötig: 711 \$ pro Woche/); assert.equal(L.fortschritt(z, [T('2028-02-01', { umsatz: 5 })], '2028-02-02').ist, 0); assert.equal(L.fortschritt({ metrik: 'umsatz', soll: 10 }, [T('2028-02-01', { umsatz: 5 })], '2028-02-02').ist, 5);
+  assert.equal(L.hauptziel([{ id: 'x', platz: 0, metrik: 'lernen', fertig: '2027-02-05' }, { id: 'y', platz: 1, metrik: 'umsatz' }]).id, 'y'); assert.match(L.profilText([{ ...Z[0], fertig: '2027-02-05' }], {}), /ERREICHT am 05\.02\.2027/);
+});
+test('Termine: mehrere Tage, kurzes Jahr, Nachtdienst, zweite Uhrzeit', () => {
+  const g = t => L.leseTermine(t); assert.deepEqual(g('Mo-Fr 08:00-10:00 Arbeit').termine.map(t => t.wt), [1, 2, 3, 4, 5]); assert.deepEqual(g('Mo, Mi und Fr 08:00-10:00 Kurs').termine.map(t => t.wt), [1, 3, 5]); assert.equal(g('15.02.27 09:00-11:00 Prüfung').termine[0].datum, '2027-02-15');
+  assert.deepEqual(g('Fr 22:00-06:00 Schicht').termine.map(t => [t.wt, t.von, t.bis]), [[6, '00:00', '06:00'], [5, '22:00', '24:00']]); assert.equal(g('Mo 10:00-12:00 und 14:00-16:00').fehler.length, 1); assert.equal(g('Montag 10-12 Uhr Übung').termine.length, 1); assert.equal(g('Sonstiges 10-12').fehler.length, 1);
+});
+test('Mehrtägige Kalendertermine', () => {
+  const k = [{ titel: 'Urlaub', von: '2027-01-15', bis: '2027-01-17', ganztags: true }]; assert.match(L.profilText([], {}, k), /Fr 15\.01\.2027 bis So 17\.01\.2027 ganztägig Urlaub/); assert.ok(L.konflikt({ datum: '2027-01-16', von: '10:00', dauer: 30 }, [], k)); assert.equal(L.konflikt({ datum: '2027-01-18', von: '10:00', dauer: 30 }, [], k), null);
+});
+test('Prüfung: Bereiche, Monatsnamen, runde Klammern', () => {
+  const o = { wissen, tage: [T('2027-01-14', { lernen: 1 })], heute: '2027-01-14' };
+  assert.equal(L.pruefe('(Tagebuch 12.–14.01.)', o).meldungen.length, 1); assert.equal(L.pruefe('(Tagebuch 13. Januar)', o).meldungen.length, 1); assert.equal(L.pruefe('(S99.9)', o).meldungen.length, 1); assert.equal(L.pruefe('(Tagebuch 14.01.) (Profil Z2) (A4)', o).meldungen.length, 0);
+});
+test('Notfall: weitere klare Sätze', () => { for (const s of ['Ich will mich töten', 'Ich möchte tot sein', 'ich will nichtmehr leben', 'ich mach schluss mit meinem leben', 'Ich will einfach nie wieder aufwachen']) assert.ok(L.notfall(s), s); for (const s of ['Ich mache Schluss mit dem Handy', 'Zeit töten', 'Ich will nie wieder zu spät aufstehen']) assert.ok(!L.notfall(s), s); });
