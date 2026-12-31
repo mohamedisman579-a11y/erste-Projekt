@@ -489,6 +489,7 @@ async function ladeKalender(neu) {
   if (!neu && kal && Date.now() - kalZeit < 300000) return;
   try { if (!mcp) mcp = await use('mcp'); if (!mcp) throw { code: 'lokal' };
     const r = await mcp.callTool(CAL, 'list_events', { startTime: heute() + 'T00:00:00', endTime: plus(heute(), 8) + 'T00:00:00', timeZone: TZ, pageSize: 100 });
+    if (!stapel(r).length) throw { code: 'unlesbar' }; // sonst stünde da „Verbunden. 0 Termine“
     const xs = new Map(); for (const b of stapel(r)) for (const e of b.events || b.items || []) { const t = termin(e); if (t) xs.set((e.id || t.titel) + t.von + t.start, t); }
     kal = [...xs.values()].sort((a, b) => (a.von + (a.start || '')).localeCompare(b.von + (b.start || ''))); kalZeit = Date.now(); kalFehler = '';
   } catch (e) { kal = null; kalFehler = kalGrund(e); }

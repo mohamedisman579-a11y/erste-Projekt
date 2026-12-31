@@ -157,6 +157,8 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 #mehr section:first-of-type{border-top:0;padding-top:8px}#mehr label:not(.btn){width:100%}#mehr label.btn{font-size:1rem}#mehr p{max-width:62ch}
 
 dialog{border:0;border-radius:12px;padding:0;width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}
+/* Eigene feste Zeile: Sonst rutschen die Knöpfe beim Verlassen des Textfelds unter dem Finger weg und der Tipp geht verloren. */
+#gespeichert{flex:0 0 100%;min-height:1.5em}
 dialog::backdrop{background:rgb(30 10 6/.6)}
 dialog form{padding:22px;display:grid;gap:14px}dialog form>.btn{justify-self:start}
 .fuss{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
