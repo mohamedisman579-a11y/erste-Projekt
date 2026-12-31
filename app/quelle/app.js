@@ -121,7 +121,10 @@ const offeneFelder = new Map();
 function tippe(el, sichern) { const los = () => { clearTimeout(offeneFelder.get(los)); offeneFelder.delete(los); sichern(el.value); }; el.addEventListener('input', () => { clearTimeout(offeneFelder.get(los)); offeneFelder.set(los, setTimeout(los, 800)); }); el.addEventListener('blur', () => offeneFelder.has(los) && los()); return el; }
 function allesSichern() { schliesseText(); for (const f of [...offeneFelder.keys()]) f(); }
 let warnArt = '';
-function warn(t, art = '') { warnArt = t ? art : ''; $('#warn span').textContent = t; $('#warn').hidden = !t; }
+let warnText = '';
+const zeigeWarn = () => { if ($('#warn span').textContent !== warnText) $('#warn span').textContent = warnText; $('#warn').hidden = !warnText; };
+/* Die Warnung verschiebt die Seite. Während ein Finger drückt, wartet sie deshalb. */
+function warn(t, art = '') { warnArt = t ? art : ''; warnText = t; if (gedrueckt) faellig = true; else zeigeWarn(); }
 $('#warn button').onclick = () => warn('');
 function status() { const s = $('#gespeichert'); s.textContent = nurAnsehen || !L.hatInhalt(T()) ? '' : queue.has('lists/tage/' + tag) ? (bereit ? 'Wird gespeichert' : 'Wird gespeichert, sobald alles geladen ist') : 'Gespeichert'; }
 let toastT;
@@ -145,7 +148,7 @@ for (const x of ['pointerdown', 'mousedown']) addEventListener(x, () => { gedrue
 for (const x of ['pointerup', 'pointercancel']) addEventListener(x, () => { clearTimeout(loseT); loseT = setTimeout(lose, 350); }, true);
 addEventListener('click', () => { gedrueckt = false; clearTimeout(loseT); if (faellig) loseT = setTimeout(lose); }, true);
 function render() {
-  if (gedrueckt) { faellig = true; return; } faellig = false;
+  if (gedrueckt) { faellig = true; return; } faellig = false; zeigeWarn();
   const a = document.activeElement, k = a?.getAttribute?.('data-k');
   ({ heute: rHeute, tagebuch: rTagebuch, ziele: rZiele, agent: rAgent, mehr: rMehr })[view]();
   if (k && !a.isConnected) document.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
@@ -226,6 +229,8 @@ function sichereText() { textT = null; const d = textTag || tag, t = TB(d), basi
 let zuletztGetippt = 0;
 ta.oninput = () => { if (ta.value.length >= ta.maxLength) toast('Mehr passt nicht in einen Tag. Der Rest wurde abgeschnitten.'); zuletztGetippt = Date.now(); textTag ||= tag; clearTimeout(textT); textT = setTimeout(sichereText, 700); fuellenKnopf(); const u = $('[data-k=urteil]'); if (u?.disabled && ta.value.trim() && bereit && !busy) rUrteil(); };
 ta.onblur = schliesseText;
+/* Auch eine Zahl, die gerade erst getippt wird, gibt „Urteil holen“ frei. */
+$('#reihen').addEventListener('input', e => { const u = $('[data-k=urteil]'); if (u?.disabled && e.target.value?.trim() && bereit && !busy) u.disabled = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) allesSichern(); else neuerTag(true); });
 addEventListener('pagehide', allesSichern);
 function fuellenKnopf() { const t = T(), b = $('#fuellen'); b.hidden = !sample || ta.value.trim().length < 12 || !/\d|\b(kein|nicht|halbe|eine|zwei|drei|vier|fünf|sechs|sieben|acht)/i.test(ta.value) || !['lernen', 'business', 'schlaf', 'handy', 'training'].some(k => t[k] == null); b.disabled = felderBusy; b.textContent = felderBusy ? 'Liest deinen Satz' : 'Felder aus dem Satz ausfüllen'; }
@@ -311,7 +316,7 @@ let gerollt = false; for (const x of ['touchmove', 'wheel']) $('#v-heute').addEv
 const zumUrteil = () => $('#urteilbox').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 let urteilFehler = null; // bleibt stehen, bis es klappt: wer eine Minute wegschaut, verpasst einen kurzen Hinweis
 async function urteilen() {
-  allesSichern(); const d = tag, t = TB(d); if (busy || !L.hatInhalt(t)) return;
+  allesSichern(); const d = tag, t = TB(d); if (busy) return; if (!L.hatInhalt(t)) return toast('Tipp zuerst etwas ein. Ein Feld genügt.');
   const ctl = new AbortController(); busy = { art: 'urteil', tag: d, ctl, text: '' }; urteilFehler = null; render();
   gerollt = false; zumUrteil();
   try {
@@ -328,7 +333,7 @@ const NOT = () => h('div', { class: 'not' }, h('h2', {}, 'Bist du gerade sicher?
 function rUrteil(nurText) {
   if (nurText && busy?.tag === tag && $('#lauf')) { setze($('#lauf'), rede(L.ohneBlock(busy.text))); return; }
   const box = $('#urteilbox'), t = T(), u = urteile.get(tag), laeuft = busy?.art === 'urteil' && busy.tag === tag, da = L.hatInhalt(t), neu = u && L.abdruck(t) !== u.stand;
-  const text = da || !!ta.value.trim(), hol = !laeuft && (!u || neu) ? knopf(u ? 'Neues Urteil holen' : 'Urteil holen', urteilen, 'p g', { 'data-k': 'urteil', disabled: !text || !!busy || !bereit }) : null, unten = hol && text && matchMedia('(max-width:700px)').matches;
+  const text = da || !!ta.value.trim() || [...document.querySelectorAll('#reihen input')].some(x => x.value.trim()), hol = !laeuft && (!u || neu) ? knopf(u ? 'Neues Urteil holen' : 'Urteil holen', urteilen, 'p g', { 'data-k': 'urteil', disabled: !text || !!busy || !bereit }) : null, unten = hol && text && matchMedia('(max-width:700px)').matches;
   $('#leiste').hidden = !unten; setze($('#leiste'), unten ? hol : null);
   setze(box, L.notfall(t.text) ? NOT() : null,
     laeuft ? [h('h2', {}, 'Urteil'), h('div', { class: 'rede', id: 'lauf' }, busy.text ? rede(L.ohneBlock(busy.text)) : h('p', { class: 'leer punkte' }, 'Liest Ziele und Tagebuch. Das dauert bis zu einer Minute')), knopf('Stoppen', () => busy?.ctl.abort())]
